@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG — Recuperação de Exemplos com ChromaDB</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 03-02 · Fase 2 · ~2 horas</div>
+  <h1><em>RAG</em> com ChromaDB<br>Recuperação de Exemplos</h1>
+  <p class="subtitle">Busca os 3 exemplos mais parecidos com a mensagem atual do lead, filtrando por categoria. Alimenta o prompt com contexto real de vendas.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> app/services/retriever.py</h2>
+  <pre data-lang="python"><code>"""
+app/services/retriever.py
+RAG com ChromaDB — recupera exemplos relevantes da base vetorial.
+"""
+import logging
+from functools import lru_cache
+from pathlib import Path
+from typing import Optional
+
+import chromadb
+from chromadb.config import Settings as ChromaSettings
+
+logger = logging.getLogger(__name__)
+
+CHROMA_PATH = Path(__file__).parent.parent.parent / "chroma_db"
+COLLECTION_NAME = "vendas_exemplos"
+
+
+@lru_cache(maxsize=1)
+def _get_collection():
+    """Conexão singleton ao ChromaDB. Thread-safe."""
+    client = chromadb.PersistentClient(
+        path=str(CHROMA_PATH),
+        settings=ChromaSettings(anonymized_telemetry=False),
+    )
+    try:
+        collection = client.get_collection(COLLECTION_NAME)
+        logger.info(f"ChromaDB conectado: {collection.count()} exemplos")
+        return collection
+    except Exception as e:
+        logger.error(f"ChromaDB não encontrado: {e}")
+        return None
+
+
+async def retrieve_examples(
+    message: str,
+    category: str,
+    top_k: int = 3,
+) -> list[str]:
+    """
+    Recupera os top_k exemplos mais similares à mensagem,
+    filtrando pela categoria detectada.
+
+    Retorna lista de strings formatadas para inserção no prompt.
+    """
+    collection = _get_collection()
+    if collection is None or collection.count() == 0:
+        logger.warning("ChromaDB vazio ou indisponível. Sem exemplos para o prompt.")
+        return []
+
+    try:
+        results = collection.query(
+            query_texts=[message],
+            n_results=min(top_k, collection.count()),
+            where={"category": category},  # filtro por categoria
+            include=["documents", "metadatas", "distances"],
+        )
+
+        examples = []
+        documents = results.get("documents", [[]])[0]
+        metadatas = results.get("metadatas", [[]])[0]
+        distances = results.get("distances", [[]])[0]
+
+        for doc, meta, dist in zip(documents, metadatas, distances):
+            if dist > 1.2:  # distância muito alta = exemplo irrelevante
+                continue
+            produto = meta.get("produto_origem", "desconhecido")
+            resultado = meta.get("resultado", "")
+            example_text = (
+                f"[Exemplo real — produto: {produto}"
+                + (f" — resultado: {resultado}" if resultado else "")
+                + f"]\n{doc}"
+            )
+            examples.append(example_text)
+
+        if not examples:
+            # Fallback: buscar sem filtro de categoria
+            results_fallback = collection.query(
+                query_texts=[message],
+                n_results=min(top_k, collection.count()),
+                include=["documents", "metadatas"],
+            )
+            for doc, meta in zip(
+                results_fallback.get("documents", [[]])[0],
+                results_fallback.get("metadatas", [[]])[0],
+            ):
+                produto = meta.get("produto_origem", "")
+                examples.append(f"[Exemplo real — produto: {produto}]\n{doc}")
+
+        logger.debug(f"RAG: {len(examples)} exemplos recuperados para categoria '{category}'")
+        return examples
+
+    except Exception as e:
+        logger.error(f"Erro no RAG: {e}")
+        return []
+</code></pre>
+
+  <div class="callout">
+    <div class="callout-label">pré-requisito</div>
+    <p>A base ChromaDB precisa ter sido populada pela Fase 1 (<code>fase1/build_vectordb.py</code>). O diretório <code>chroma_db/</code> precisa existir antes de iniciar o servidor. Em Docker, montar como volume.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">02</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li>ChromaDB em <code>chroma_db/</code> existe com exemplos (verificar com <code>collection.count() &gt; 0</code>)</li>
+    <li>Query para "tá caro" com categoria <code>quebra_objecao_preco</code> retorna exemplos relevantes</li>
+    <li>Fallback sem categoria funciona quando não há exemplos para a categoria filtrada</li>
+    <li>Distância máxima 1.2 filtra exemplos muito distantes</li>
+    <li>Exemplos retornados incluem produto_origem na formatação</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 2 · Prompt 02</span> · RAG ChromaDB · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

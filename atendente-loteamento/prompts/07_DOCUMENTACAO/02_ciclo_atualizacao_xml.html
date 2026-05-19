@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ciclo de Atualização da Biblioteca XML</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul,ol{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+ol{counter-reset:ol}
+ol li{position:relative;padding-left:30px;margin-bottom:8px;color:var(--ink-dim);counter-increment:ol;font-size:13.5px}
+ol li::before{content:counter(ol,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);font-weight:500}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Documentação · Operação contínua</div>
+  <h1>Ciclo de Atualização<br>da <em>Biblioteca XML</em></h1>
+  <p class="subtitle">Como adicionar novos exemplos ao agente, atualizar a base de conhecimento do produto e responder a mudanças no empreendimento.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> Quando atualizar</h2>
+  <ul>
+    <li><strong>Novo produto ou fase do loteamento</strong> — preços, infraestrutura, prazo de entrega mudaram</li>
+    <li><strong>Nova objeção frequente</strong> — leads repetindo algo que o agente não responde bem</li>
+    <li><strong>Tom saindo do esperado</strong> — agente soando robótico em alguma categoria</li>
+    <li><strong>Novas conversas excelentes do vendedor</strong> — técnicas novas que funcionaram bem</li>
+    <li><strong>Periodicidade recomendada:</strong> revisar a cada 30–60 dias em operação</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">02</span> Atualizar base de conhecimento do produto</h2>
+  <p>A base de conhecimento (tabela de preços, infraestrutura, FAQ) fica nos arquivos em <code>app/knowledge/</code>. Para atualizar:</p>
+  <ol>
+    <li>Editar os arquivos <code>.txt</code> em <code>app/knowledge/</code> com as novas informações</li>
+    <li>Reiniciar o servidor — o <code>@lru_cache</code> será invalidado no próximo startup</li>
+    <li>Testar com pergunta sobre a informação atualizada</li>
+  </ol>
+  <pre data-lang="bash"><code># Na VPS, após editar os arquivos de knowledge:
+cd /home/atendente/app
+docker compose -f docker-compose.prod.yml restart app
+
+# Verificar que subiu corretamente
+docker compose -f docker-compose.prod.yml logs --tail=20 app</code></pre>
+
+  <div class="callout">
+    <div class="callout-label">invalidar cache do lru_cache manualmente</div>
+    <p>O <code>@lru_cache</code> do Python persiste enquanto o processo viver. Reiniciar o container já resolve. Alternativa: expor endpoint <code>POST /admin/reload-knowledge</code> que chama <code>_load_product_knowledge.cache_clear()</code>.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Adicionar novos exemplos à biblioteca XML</h2>
+  <p>Para adicionar exemplos a uma categoria existente, edite o XML correspondente:</p>
+  <pre data-lang="xml"><code>&lt;!-- Adicionar ao arquivo app/xml_library/quebra_objecao_preco.xml --&gt;
+&lt;exemplo_real produto_origem="loteamento"&gt;
+  &lt;cliente&gt;Tô vendo um lote mais barato no bairro ao lado&lt;/cliente&gt;
+  &lt;vendedor&gt;
+    Entendo! A diferença de preço às vezes faz sentido, às vezes não.
+    Posso te perguntar uma coisa? Esse outro lote tem a mesma infraestrutura
+    completa — água, esgoto, asfalto, energia? Porque às vezes o barato
+    sai caro quando você vai construir e descobre que tudo isso vai por
+    sua conta. Aí a conta muda bastante.
+  &lt;/vendedor&gt;
+  &lt;resultado&gt;cliente abriu para comparação objetiva, visitou o plantão&lt;/resultado&gt;
+&lt;/exemplo_real&gt;</code></pre>
+
+  <p>Após adicionar, reiniciar o servidor para recarregar o XML em memória.</p>
+
+  <h3>Atualizar também o ChromaDB</h3>
+  <pre data-lang="bash"><code># Se adicionou exemplos significativos, re-gerar embeddings
+# (pode fazer com o servidor parado ou em horário de baixo tráfego)
+cd /home/atendente/app
+python fase1/build_vectordb.py --update-only</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">04</span> Adicionar nova categoria</h2>
+  <p>Se surgir uma objeção ou situação recorrente que não cabe nas 11 categorias:</p>
+  <ol>
+    <li>Criar arquivo <code>app/xml_library/nome_da_nova_categoria.xml</code> com estrutura padrão</li>
+    <li>Adicionar a nova categoria ao conjunto <code>VALID_CATEGORIES</code> em <code>app/services/classifier.py</code></li>
+    <li>Adicionar regra rápida em <code>QUICK_RULES</code> se houver keywords óbvias</li>
+    <li>Re-gerar embeddings no ChromaDB</li>
+    <li>Reiniciar o servidor</li>
+    <li>Testar com mensagens que deveriam ativar a nova categoria</li>
+  </ol>
+</section>
+
+<footer>
+  <span class="amber">Documentação</span> · Ciclo de Atualização XML · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

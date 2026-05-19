@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detector de Intenção — Classificação de Mensagens</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 03-01 · Fase 2 · ~2 horas</div>
+  <h1>Detector de <em>Intenção</em><br>e Categoria</h1>
+  <p class="subtitle">Chamada leve ao Claude Haiku que classifica cada mensagem em uma das 11 categorias antes de buscar exemplos no RAG.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> Por que classificar antes do RAG</h2>
+  <p>O ChromaDB pode retornar exemplos semanticamente similares mas da categoria errada. Detectar a categoria primeiro garante que o RAG busque no lugar certo — e que o exemplo de "abertura empática" não apareça quando o cliente está em objeção de preço.</p>
+  <p>Usamos <strong>Claude Haiku</strong> para esta chamada: é 10× mais barato que Sonnet e rápido o suficiente para uma classificação simples. Sem prompt caching aqui — o prompt é curto e muda com cada mensagem.</p>
+</section>
+
+<section>
+  <h2><span class="n">02</span> app/services/classifier.py</h2>
+  <pre data-lang="python"><code>"""
+app/services/classifier.py
+Detector de intenção — classifica mensagem em uma das 11 categorias.
+"""
+import logging
+import re
+
+logger = logging.getLogger(__name__)
+
+VALID_CATEGORIES = {
+    "abertura_empatica",
+    "descoberta_perfil",
+    "esclarecimento_duvidas_produto",
+    "quebra_objecao_preco",
+    "quebra_objecao_localizacao",
+    "quebra_objecao_vou_pensar",
+    "quebra_objecao_concorrencia",
+    "geracao_interesse_visita",
+    "agendamento",
+    "resgate_lead_frio",
+    "transicao_para_corretor",
+}
+
+DEFAULT_CATEGORY = "abertura_empatica"
+
+# Regras rápidas por keyword (evita chamada à API para casos óbvios)
+QUICK_RULES: list[tuple[re.Pattern, str]] = [
+    (re.compile(r'\b(oi|olá|bom dia|boa tarde|boa noite|tudo bem|quero saber)\b', re.I), "abertura_empatica"),
+    (re.compile(r'\b(caro|caro demais|tá caro|não tenho|orçamento|preço|valor|parcela)\b', re.I), "quebra_objecao_preco"),
+    (re.compile(r'\b(longe|distante|localização|fica onde|bairro|cidade)\b', re.I), "quebra_objecao_localizacao"),
+    (re.compile(r'\b(vou pensar|depois|vou ver|preciso falar|não sei ainda)\b', re.I), "quebra_objecao_vou_pensar"),
+    (re.compile(r'\b(outro empreendimento|concorrente|outro loteamento|tô vendo outro)\b', re.I), "quebra_objecao_concorrencia"),
+    (re.compile(r'\b(agendar|marcar|visita|plantão|quando posso|horário)\b', re.I), "agendamento"),
+    (re.compile(r'\b(documentação|escritura|registro|financiamento|banco|crédito)\b', re.I), "esclarecimento_duvidas_produto"),
+    (re.compile(r'\b(morar|investimento|construir|família|sonho|futuro)\b', re.I), "descoberta_perfil"),
+]
+
+
+async def detect_intent(message: str, context: str, claude) -> str:
+    """
+    Detecta a categoria da mensagem.
+    Tenta regras rápidas primeiro; se ambíguo, usa Claude Haiku.
+    """
+    # Tentativa 1: regras rápidas (0ms, sem custo)
+    matches = []
+    for pattern, category in QUICK_RULES:
+        if pattern.search(message):
+            matches.append(category)
+
+    if len(matches) == 1:
+        logger.debug(f"Categoria por regra rápida: {matches[0]}")
+        return matches[0]
+
+    # Tentativa 2: Claude Haiku (para casos ambíguos ou sem match)
+    try:
+        category = await _classify_with_claude(message=message, context=context, claude=claude)
+        logger.debug(f"Categoria por Claude: {category}")
+        return category
+    except Exception as e:
+        logger.warning(f"Erro no detector de intenção: {e}. Usando default.")
+        return matches[0] if matches else DEFAULT_CATEGORY
+
+
+async def _classify_with_claude(message: str, context: str, claude) -> str:
+    categories_list = "\n".join(f"- {c}" for c in sorted(VALID_CATEGORIES))
+
+    prompt = f"""Classifique a mensagem do lead em UMA das categorias abaixo.
+Responda APENAS com o nome exato da categoria, sem explicação.
+
+CATEGORIAS DISPONÍVEIS:
+{categories_list}
+
+CONTEXTO DO LEAD (resumo):
+{context[:500]}
+
+MENSAGEM DO LEAD:
+{message}
+
+CATEGORIA:"""
+
+    response = await claude.simple_call(prompt)
+
+    # Limpar e validar resposta
+    category = response.strip().lower().replace(" ", "_").replace("-", "_")
+
+    # Verificar se é uma categoria válida (tolerância a prefixo)
+    for valid in VALID_CATEGORIES:
+        if valid in category or category in valid:
+            return valid
+
+    logger.warning(f"Claude retornou categoria inválida: '{response}'. Usando default.")
+    return DEFAULT_CATEGORY
+</code></pre>
+
+  <div class="callout">
+    <div class="callout-label">custo do detector</div>
+    <p>Regra rápida: R$0. Claude Haiku quando necessário: ~0.00015 USD por chamada (~R$0,001). Para 1.000 mensagens/dia com 60% resolvidas por regra = 400 chamadas Haiku = R$0,40/dia. Desprezível.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li>"oi, tudo bem?" → classifica como <code>abertura_empatica</code> por regra rápida (sem chamar API)</li>
+    <li>"tá caro demais" → classifica como <code>quebra_objecao_preco</code></li>
+    <li>"preciso falar com minha esposa" → classifica como <code>quebra_objecao_vou_pensar</code></li>
+    <li>"quero agendar uma visita" → classifica como <code>agendamento</code></li>
+    <li>Mensagem ambígua → usa Claude Haiku e retorna categoria válida</li>
+    <li>Resposta inválida do Claude → fallback para <code>abertura_empatica</code> sem exception</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 2 · Prompt 01</span> · Detector de Intenção · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

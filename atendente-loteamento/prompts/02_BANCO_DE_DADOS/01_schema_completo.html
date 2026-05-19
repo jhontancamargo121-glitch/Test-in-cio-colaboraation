@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schema PostgreSQL Completo — Atendente IA Loteamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #14110f;
+      --bg-soft: #1c1816;
+      --bg-card: #1f1a17;
+      --ink: #f4ede3;
+      --ink-dim: #c4b8a8;
+      --ink-mute: #877a6a;
+      --line: #2e2722;
+      --line-strong: #3d342d;
+      --amber: #e8a04a;
+      --amber-soft: #c98735;
+      --coral: #d9614e;
+      --teal: #5fa896;
+      --plum: #9a6b8a;
+      --green: #6abf7b;
+      --code-bg: #0f0d0b;
+      --code-ink: #d4c5b0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    .page-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 2rem 6rem;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      border-bottom: 1px solid var(--line-strong);
+      padding: 3rem 0 2.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .header-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.8rem;
+    }
+
+    h1.page-title {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    .header-meta {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--ink-mute);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-meta span { display: flex; align-items: center; gap: 0.4rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-amber  { background: rgba(232,160,74,0.15);  color: var(--amber); }
+    .badge-teal   { background: rgba(95,168,150,0.15);  color: var(--teal); }
+    .badge-plum   { background: rgba(154,107,138,0.15); color: var(--plum); }
+    .badge-green  { background: rgba(106,191,123,0.15); color: var(--green); }
+    .badge-coral  { background: rgba(217,97,78,0.15);   color: var(--coral); }
+
+    /* ── Section ── */
+    section { margin-bottom: 4rem; }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber-soft);
+      margin-bottom: 0.6rem;
+    }
+
+    h2.section-title {
+      font-family: 'Fraunces', serif;
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 1.4rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h3.subsection-title {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--amber);
+      margin: 2rem 0 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h3.subsection-title::before {
+      content: '';
+      display: inline-block;
+      width: 3px;
+      height: 1em;
+      background: var(--amber);
+      border-radius: 2px;
+    }
+
+    p.prose {
+      color: var(--ink-dim);
+      margin-bottom: 1rem;
+      max-width: 72ch;
+    }
+
+    /* ── Code blocks ── */
+    .code-wrap {
+      background: var(--code-bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1rem 0 1.5rem;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .code-lang {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-mute);
+    }
+
+    .code-filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--teal);
+    }
+
+    pre {
+      margin: 0;
+      padding: 1.25rem 1.25rem 1.35rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--code-ink);
+      tab-size: 4;
+    }
+
+    /* SQL syntax highlight helpers */
+    .kw  { color: #e8a04a; font-weight: 600; }   /* keywords */
+    .ty  { color: #5fa896; }                       /* types */
+    .cm  { color: #4a3f35; font-style: italic; }  /* comments */
+    .st  { color: #9a6b8a; }                       /* strings */
+    .fn  { color: #6abf7b; }                       /* functions */
+    .op  { color: #d9614e; }                       /* operators / punct */
+    .nu  { color: #c4b8a8; }                       /* numbers */
+
+    /* Python syntax */
+    .py-kw  { color: #e8a04a; font-weight: 600; }
+    .py-dec { color: #5fa896; }
+    .py-cl  { color: #6abf7b; }
+    .py-str { color: #9a6b8a; }
+    .py-cm  { color: #4a3f35; font-style: italic; }
+    .py-fn  { color: #d4c5b0; }
+
+    /* ── ER Diagram ── */
+    .er-diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 1.5rem 1.5rem 1.5rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--code-ink);
+      white-space: pre;
+    }
+
+    .er-table-name { color: var(--amber); font-weight: 600; }
+    .er-pk   { color: var(--green); }
+    .er-fk   { color: var(--teal); }
+    .er-col  { color: var(--code-ink); }
+    .er-rel  { color: var(--plum); }
+    .er-line { color: var(--ink-mute); }
+
+    /* ── Checklist ── */
+    .checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      font-size: 0.9rem;
+      color: var(--ink-dim);
+      padding: 0.6rem 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .checklist li .check-icon {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--line-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      margin-top: 0.15rem;
+    }
+
+    .check-pending { border-color: var(--amber-soft); color: var(--amber-soft); }
+    .check-ok      { border-color: var(--green);       color: var(--green);       background: rgba(106,191,123,0.1); }
+
+    .checklist li strong { color: var(--ink); font-weight: 600; }
+
+    /* ── Info callout ── */
+    .callout {
+      background: var(--bg-card);
+      border-left: 3px solid var(--amber);
+      border-radius: 0 6px 6px 0;
+      padding: 1rem 1.2rem;
+      margin: 1rem 0 1.5rem;
+      color: var(--ink-dim);
+      font-size: 0.88rem;
+    }
+
+    .callout strong { color: var(--amber); }
+
+    /* ── Table index list ── */
+    .index-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .index-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: 20px;
+      background: rgba(95,168,150,0.1);
+      color: var(--teal);
+      border: 1px solid rgba(95,168,150,0.2);
+    }
+
+    /* ── Divider ── */
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 2.5rem 0;
+    }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--bg-card);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-mute);
+      margin-bottom: 0.8rem;
+    }
+
+    .toc ol {
+      padding-left: 1.3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .toc a {
+      color: var(--ink-dim);
+      text-decoration: none;
+      font-size: 0.88rem;
+      transition: color 0.15s;
+    }
+
+    .toc a:hover { color: var(--amber); }
+    .toc a code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--teal);
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- ════════════════════════════════ HEADER ════════════════════════════════ -->
+  <header class="page-header">
+    <p class="header-eyebrow">02 · Banco de Dados · PostgreSQL 15</p>
+    <h1 class="page-title">Schema PostgreSQL Completo<br>Atendente IA Loteamento</h1>
+    <div class="header-meta">
+      <span><span class="badge badge-amber">PostgreSQL 15</span></span>
+      <span><span class="badge badge-teal">SQLAlchemy 2.0</span></span>
+      <span><span class="badge badge-plum">Alembic</span></span>
+      <span><span class="badge badge-green">Async / FastAPI</span></span>
+      <span>Atualizado: 2025-05-19</span>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════ TOC ════════════════════════════════ -->
+  <nav class="toc">
+    <p class="toc-title">Sumário</p>
+    <ol>
+      <li><a href="#er-diagram">1. Diagrama ER em texto</a></li>
+      <li><a href="#ddl">2. DDL PostgreSQL — <code>CREATE TABLE</code></a></li>
+      <li><a href="#database-py">3. <code>database.py</code> — SQLAlchemy 2.0 Async</a></li>
+      <li><a href="#models-py">4. <code>models.py</code> — ORM Declarativo</a></li>
+      <li><a href="#alembic">5. Alembic — Migração inicial</a></li>
+      <li><a href="#checklist">6. Checklist de validação</a></li>
+    </ol>
+  </nav>
+
+  <!-- ════════════════════════════════ 1 · ER DIAGRAM ════════════════════════ -->
+  <section id="er-diagram">
+    <p class="section-label">Seção 01</p>
+    <h2 class="section-title">Diagrama ER — Texto</h2>
+    <p class="prose">Representação das sete tabelas principais e seus relacionamentos. Chaves primárias marcadas com <strong>PK</strong>, chaves estrangeiras com <strong>FK</strong>.</p>
+
+    <div class="er-diagram"><span class="er-line">┌──────────────────────────────────┐          ┌──────────────────────────────────────┐
+│</span> <span class="er-table-name">clients</span>                          <span class="er-line">│          │</span> <span class="er-table-name">conversations</span>                        <span class="er-line">│
+├──────────────────────────────────┤          ├──────────────────────────────────────┤
+│</span> <span class="er-pk">PK</span>  id              UUID          <span class="er-line">│◄────────│</span> <span class="er-fk">FK</span>  client_id       UUID NOT NULL <span class="er-line">│
+│</span>     phone           VARCHAR UNIQ  <span class="er-line">│    1:N   │</span> <span class="er-pk">PK</span>  id              UUID          <span class="er-line">│
+│</span>     name            VARCHAR       <span class="er-line">│          │</span>     started_at      TIMESTAMP     <span class="er-line">│
+│</span>     status          ENUM          <span class="er-line">│          │</span>     last_message_at TIMESTAMP     <span class="er-line">│
+│</span>     source          VARCHAR       <span class="er-line">│          │</span>     is_active       BOOLEAN       <span class="er-line">│
+│</span>     created_at      TIMESTAMPTZ   <span class="er-line">│          │</span>     message_count   INTEGER       <span class="er-line">│
+│</span>     updated_at      TIMESTAMPTZ   <span class="er-line">│          └──────────────────────────────────────┘
+└──────────────────────────────────┘                         │ 1:N
+         │                                                    ▼
+         │ 1:1          ┌──────────────────────────────────────┐
+         ▼              │</span> <span class="er-table-name">messages</span>                              <span class="er-line">│
+┌──────────────────────────────────┐  ├──────────────────────────────────────┤
+│</span> <span class="er-table-name">client_summaries</span>                 <span class="er-line">│  │</span> <span class="er-pk">PK</span>  id              UUID          <span class="er-line">│
+├──────────────────────────────────┤  │</span> <span class="er-fk">FK</span>  conversation_id UUID NOT NULL <span class="er-line">│
+│</span> <span class="er-pk">PK</span>  id              UUID          <span class="er-line">│  │</span>     direction       ENUM          <span class="er-line">│
+│</span> <span class="er-fk">FK</span>  client_id  UUID UNIQUE      <span class="er-line">│  │</span>     content         TEXT NOT NULL <span class="er-line">│
+│</span>     summary         TEXT          <span class="er-line">│  │</span>     sent_at         TIMESTAMPTZ   <span class="er-line">│
+│</span>     interests       TEXT[]        <span class="er-line">│  │</span>     tokens_used     INTEGER       <span class="er-line">│
+│</span>     objections      TEXT[]        <span class="er-line">│  └──────────────────────────────────────┘
+│</span>     emotional_tone  VARCHAR       <span class="er-line">│
+│</span>     last_updated_at TIMESTAMPTZ   <span class="er-line">│          ┌──────────────────────────────────────┐
+│</span>  msg_count_at_update INTEGER      <span class="er-line">│          │</span> <span class="er-table-name">scheduled_visits</span>                     <span class="er-line">│
+└──────────────────────────────────┘          ├──────────────────────────────────────┤
+                                              │</span> <span class="er-pk">PK</span>  id              UUID          <span class="er-line">│
+         │ 1:N (clients → scheduled_visits)  │</span> <span class="er-fk">FK</span>  client_id       UUID NOT NULL <span class="er-line">│
+         ▼                                    │</span>     visit_date      TIMESTAMPTZ   <span class="er-line">│
+         (clients.id)─────────────────────────┤</span>     visit_time      VARCHAR       <span class="er-line">│
+                                              │</span>     status          ENUM          <span class="er-line">│
+                                              │</span>     broker_notified BOOLEAN       <span class="er-line">│
+                                              │</span>     briefing        TEXT          <span class="er-line">│
+                                              │</span>     created_at      TIMESTAMPTZ   <span class="er-line">│
+                                              └──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐          ┌──────────────────────────────────┐
+│</span> <span class="er-table-name">followup_queue</span>                       <span class="er-line">│          │</span> <span class="er-table-name">product_knowledge</span>                <span class="er-line">│
+├──────────────────────────────────────┤          ├──────────────────────────────────┤
+│</span> <span class="er-pk">PK</span>  id               UUID         <span class="er-line">│          │</span> <span class="er-pk">PK</span>  id           UUID           <span class="er-line">│
+│</span> <span class="er-fk">FK</span>  client_id        UUID NOT NULL <span class="er-line">│          │</span>     category    VARCHAR        <span class="er-line">│
+│</span>     scheduled_for    TIMESTAMPTZ  <span class="er-line">│          │</span>     title       VARCHAR        <span class="er-line">│
+│</span>     message_template VARCHAR      <span class="er-line">│          │</span>     content     TEXT           <span class="er-line">│
+│</span>     status           ENUM         <span class="er-line">│          │</span>     last_updated TIMESTAMPTZ   <span class="er-line">│
+│</span>     attempt_number   INTEGER      <span class="er-line">│          └──────────────────────────────────┘
+│</span>     created_at       TIMESTAMPTZ  <span class="er-line">│            (standalone — sem FK)
+└──────────────────────────────────────┘
+
+</span><span class="er-rel">Relacionamentos:</span><span class="er-line">
+  clients          1 ──────── N  conversations      (clients.id → conversations.client_id)
+  conversations    1 ──────── N  messages           (conversations.id → messages.conversation_id)
+  clients          1 ──────── 1  client_summaries   (clients.id → client_summaries.client_id UNIQUE)
+  clients          1 ──────── N  scheduled_visits   (clients.id → scheduled_visits.client_id)
+  clients          1 ──────── N  followup_queue     (clients.id → followup_queue.client_id)
+  product_knowledge —— standalone (sem FK, referenciada por lógica da IA)</span></div>
+  </section>
+
+  <!-- ════════════════════════════════ 2 · DDL ════════════════════════════════ -->
+  <section id="ddl">
+    <p class="section-label">Seção 02</p>
+    <h2 class="section-title">DDL PostgreSQL — CREATE TABLE</h2>
+    <p class="prose">DDL completo compatível com PostgreSQL 15. Inclui ENUMs, índices e triggers de <code>updated_at</code>. Execute na ordem abaixo para respeitar as dependências de chave estrangeira.</p>
+
+    <div class="callout">
+      <strong>Pré-requisito:</strong> extensão <code>pgcrypto</code> ou <code>uuid-ossp</code> ativa para geração de UUID v4.
+      Execute: <code>CREATE EXTENSION IF NOT EXISTS "uuid-ossp";</code>
+    </div>
+
+    <h3 class="subsection-title">ENUMs e extensões</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">00_enums.sql</span>
+      </div>
+      <pre><span class="cm">-- ────────────────────────────────────────────────────────────────
+-- Extensões necessárias
+-- ────────────────────────────────────────────────────────────────</span>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> <span class="st">"uuid-ossp"</span>;
+
+<span class="cm">-- ────────────────────────────────────────────────────────────────
+-- Tipos ENUM
+-- ────────────────────────────────────────────────────────────────</span>
+<span class="kw">CREATE TYPE</span> client_status_enum <span class="kw">AS ENUM</span> (
+    <span class="st">'new'</span>,
+    <span class="st">'warm'</span>,
+    <span class="st">'scheduled'</span>,
+    <span class="st">'converted'</span>,
+    <span class="st">'lost'</span>
+);
+
+<span class="kw">CREATE TYPE</span> message_direction_enum <span class="kw">AS ENUM</span> (
+    <span class="st">'inbound'</span>,
+    <span class="st">'outbound'</span>
+);
+
+<span class="kw">CREATE TYPE</span> visit_status_enum <span class="kw">AS ENUM</span> (
+    <span class="st">'pending'</span>,
+    <span class="st">'confirmed'</span>,
+    <span class="st">'cancelled'</span>,
+    <span class="st">'completed'</span>
+);
+
+<span class="kw">CREATE TYPE</span> followup_status_enum <span class="kw">AS ENUM</span> (
+    <span class="st">'pending'</span>,
+    <span class="st">'sent'</span>,
+    <span class="st">'cancelled'</span>
+);
+
+<span class="cm">-- ────────────────────────────────────────────────────────────────
+-- Função auxiliar para updated_at automático
+-- ────────────────────────────────────────────────────────────────</span>
+<span class="kw">CREATE OR REPLACE FUNCTION</span> <span class="fn">set_updated_at</span>()
+<span class="kw">RETURNS TRIGGER AS</span> <span class="st">$$</span>
+<span class="kw">BEGIN</span>
+    NEW.updated_at <span class="op">=</span> <span class="fn">now</span>();
+    <span class="kw">RETURN</span> NEW;
+<span class="kw">END;</span>
+<span class="st">$$</span> <span class="kw">LANGUAGE</span> plpgsql;</pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: clients</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_clients_phone</span>
+      <span class="index-pill">idx_clients_status</span>
+      <span class="index-pill">idx_clients_created_at</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">01_clients.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> clients (
+    id          <span class="ty">UUID</span>                    <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    phone       <span class="ty">VARCHAR</span>(<span class="nu">30</span>)             <span class="kw">UNIQUE NOT NULL</span>,
+    name        <span class="ty">VARCHAR</span>(<span class="nu">255</span>),
+    status      client_status_enum      <span class="kw">NOT NULL DEFAULT</span> <span class="st">'new'</span>,
+    source      <span class="ty">VARCHAR</span>(<span class="nu">100</span>),           <span class="cm">-- ex: 'whatsapp_organic', 'meta_ads', 'indicacao'</span>
+    created_at  <span class="ty">TIMESTAMPTZ</span>            <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>(),
+    updated_at  <span class="ty">TIMESTAMPTZ</span>            <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="cm">-- Índices</span>
+<span class="kw">CREATE UNIQUE INDEX</span> idx_clients_phone
+    <span class="kw">ON</span> clients (phone);
+
+<span class="kw">CREATE INDEX</span> idx_clients_status
+    <span class="kw">ON</span> clients (status);
+
+<span class="kw">CREATE INDEX</span> idx_clients_created_at
+    <span class="kw">ON</span> clients (created_at <span class="kw">DESC</span>);
+
+<span class="cm">-- Trigger updated_at</span>
+<span class="kw">CREATE TRIGGER</span> trg_clients_updated_at
+    <span class="kw">BEFORE UPDATE ON</span> clients
+    <span class="kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="fn">set_updated_at</span>();</pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: conversations</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_conversations_client_id</span>
+      <span class="index-pill">idx_conversations_is_active</span>
+      <span class="index-pill">idx_conversations_last_message_at</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">02_conversations.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> conversations (
+    id              <span class="ty">UUID</span>         <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    client_id       <span class="ty">UUID</span>         <span class="kw">NOT NULL REFERENCES</span> clients (id) <span class="kw">ON DELETE CASCADE</span>,
+    started_at      <span class="ty">TIMESTAMPTZ</span> <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>(),
+    last_message_at <span class="ty">TIMESTAMPTZ</span> <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>(),
+    is_active       <span class="ty">BOOLEAN</span>      <span class="kw">NOT NULL DEFAULT</span> <span class="kw">TRUE</span>,
+    message_count   <span class="ty">INTEGER</span>      <span class="kw">NOT NULL DEFAULT</span> <span class="nu">0</span>
+);
+
+<span class="kw">CREATE INDEX</span> idx_conversations_client_id
+    <span class="kw">ON</span> conversations (client_id);
+
+<span class="kw">CREATE INDEX</span> idx_conversations_is_active
+    <span class="kw">ON</span> conversations (is_active)
+    <span class="kw">WHERE</span> is_active <span class="op">=</span> <span class="kw">TRUE</span>;      <span class="cm">-- índice parcial: apenas conversas ativas</span>
+
+<span class="kw">CREATE INDEX</span> idx_conversations_last_message_at
+    <span class="kw">ON</span> conversations (last_message_at <span class="kw">DESC</span>);</pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: messages</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_messages_conversation_id</span>
+      <span class="index-pill">idx_messages_sent_at</span>
+      <span class="index-pill">idx_messages_direction</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">03_messages.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> messages (
+    id              <span class="ty">UUID</span>                      <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    conversation_id <span class="ty">UUID</span>                      <span class="kw">NOT NULL REFERENCES</span> conversations (id) <span class="kw">ON DELETE CASCADE</span>,
+    direction       message_direction_enum     <span class="kw">NOT NULL</span>,
+    content         <span class="ty">TEXT</span>                      <span class="kw">NOT NULL</span>,
+    sent_at         <span class="ty">TIMESTAMPTZ</span>              <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>(),
+    tokens_used     <span class="ty">INTEGER</span>                   <span class="kw">DEFAULT</span> <span class="nu">0</span>
+);
+
+<span class="kw">CREATE INDEX</span> idx_messages_conversation_id
+    <span class="kw">ON</span> messages (conversation_id);
+
+<span class="kw">CREATE INDEX</span> idx_messages_sent_at
+    <span class="kw">ON</span> messages (conversation_id, sent_at <span class="kw">ASC</span>);  <span class="cm">-- busca de histórico ordenado</span>
+
+<span class="kw">CREATE INDEX</span> idx_messages_direction
+    <span class="kw">ON</span> messages (direction);</pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: client_summaries</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_client_summaries_client_id (UNIQUE)</span>
+      <span class="index-pill">idx_client_summaries_last_updated</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">04_client_summaries.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> client_summaries (
+    id                    <span class="ty">UUID</span>         <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    client_id             <span class="ty">UUID</span>         <span class="kw">NOT NULL UNIQUE REFERENCES</span> clients (id) <span class="kw">ON DELETE CASCADE</span>,
+    summary               <span class="ty">TEXT</span>,                           <span class="cm">-- resumo narrativo gerado pela IA</span>
+    interests             <span class="ty">TEXT[]</span>       <span class="kw">DEFAULT</span> <span class="st">'{}'</span>,      <span class="cm">-- ex: {'lote de esquina','financiamento'}</span>
+    objections            <span class="ty">TEXT[]</span>       <span class="kw">DEFAULT</span> <span class="st">'{}'</span>,      <span class="cm">-- ex: {'preço alto','distância'}</span>
+    emotional_tone        <span class="ty">VARCHAR</span>(<span class="nu">50</span>),                    <span class="cm">-- ex: 'entusiasmado', 'hesitante'</span>
+    last_updated_at       <span class="ty">TIMESTAMPTZ</span> <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>(),
+    message_count_at_update <span class="ty">INTEGER</span>   <span class="kw">NOT NULL DEFAULT</span> <span class="nu">0</span>
+);
+
+<span class="kw">CREATE UNIQUE INDEX</span> idx_client_summaries_client_id
+    <span class="kw">ON</span> client_summaries (client_id);
+
+<span class="kw">CREATE INDEX</span> idx_client_summaries_last_updated
+    <span class="kw">ON</span> client_summaries (last_updated_at <span class="kw">DESC</span>);
+
+<span class="cm">-- GIN index para pesquisa dentro dos arrays interests/objections</span>
+<span class="kw">CREATE INDEX</span> idx_client_summaries_interests_gin
+    <span class="kw">ON</span> client_summaries <span class="kw">USING GIN</span> (interests);
+
+<span class="kw">CREATE INDEX</span> idx_client_summaries_objections_gin
+    <span class="kw">ON</span> client_summaries <span class="kw">USING GIN</span> (objections);</pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: scheduled_visits</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_scheduled_visits_client_id</span>
+      <span class="index-pill">idx_scheduled_visits_status</span>
+      <span class="index-pill">idx_scheduled_visits_visit_date</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">05_scheduled_visits.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> scheduled_visits (
+    id               <span class="ty">UUID</span>              <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    client_id        <span class="ty">UUID</span>              <span class="kw">NOT NULL REFERENCES</span> clients (id) <span class="kw">ON DELETE CASCADE</span>,
+    visit_date       <span class="ty">TIMESTAMPTZ</span>      <span class="kw">NOT NULL</span>,
+    visit_time       <span class="ty">VARCHAR</span>(<span class="nu">10</span>),                      <span class="cm">-- ex: '10:00', '14:30'</span>
+    status           visit_status_enum <span class="kw">NOT NULL DEFAULT</span> <span class="st">'pending'</span>,
+    broker_notified  <span class="ty">BOOLEAN</span>           <span class="kw">NOT NULL DEFAULT</span> <span class="kw">FALSE</span>,
+    briefing         <span class="ty">TEXT</span>,                               <span class="cm">-- resumo do perfil para o corretor</span>
+    created_at       <span class="ty">TIMESTAMPTZ</span>      <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="kw">CREATE INDEX</span> idx_scheduled_visits_client_id
+    <span class="kw">ON</span> scheduled_visits (client_id);
+
+<span class="kw">CREATE INDEX</span> idx_scheduled_visits_status
+    <span class="kw">ON</span> scheduled_visits (status);
+
+<span class="kw">CREATE INDEX</span> idx_scheduled_visits_visit_date
+    <span class="kw">ON</span> scheduled_visits (visit_date <span class="kw">ASC</span>)
+    <span class="kw">WHERE</span> status <span class="kw">IN</span> (<span class="st">'pending'</span>, <span class="st">'confirmed'</span>);  <span class="cm">-- índice parcial para agenda futura</span></pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: followup_queue</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_followup_queue_client_id</span>
+      <span class="index-pill">idx_followup_queue_scheduled_for</span>
+      <span class="index-pill">idx_followup_queue_status</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">06_followup_queue.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> followup_queue (
+    id               <span class="ty">UUID</span>                 <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    client_id        <span class="ty">UUID</span>                 <span class="kw">NOT NULL REFERENCES</span> clients (id) <span class="kw">ON DELETE CASCADE</span>,
+    scheduled_for    <span class="ty">TIMESTAMPTZ</span>         <span class="kw">NOT NULL</span>,
+    message_template <span class="ty">VARCHAR</span>(<span class="nu">100</span>),                     <span class="cm">-- chave do template, ex: 'followup_day3'</span>
+    status           followup_status_enum <span class="kw">NOT NULL DEFAULT</span> <span class="st">'pending'</span>,
+    attempt_number   <span class="ty">INTEGER</span>              <span class="kw">NOT NULL DEFAULT</span> <span class="nu">1</span>,
+    created_at       <span class="ty">TIMESTAMPTZ</span>         <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="kw">CREATE INDEX</span> idx_followup_queue_client_id
+    <span class="kw">ON</span> followup_queue (client_id);
+
+<span class="kw">CREATE INDEX</span> idx_followup_queue_scheduled_for
+    <span class="kw">ON</span> followup_queue (scheduled_for <span class="kw">ASC</span>)
+    <span class="kw">WHERE</span> status <span class="op">=</span> <span class="st">'pending'</span>;           <span class="cm">-- worker lê apenas pendentes</span>
+
+<span class="kw">CREATE INDEX</span> idx_followup_queue_status
+    <span class="kw">ON</span> followup_queue (status);</pre>
+    </div>
+
+    <h3 class="subsection-title">Tabela: product_knowledge</h3>
+    <div class="index-list">
+      <span class="index-pill">idx_product_knowledge_category</span>
+      <span class="index-pill">idx_product_knowledge_fts (GIN full-text)</span>
+    </div>
+    <div class="code-wrap" style="margin-top:0.8rem">
+      <div class="code-header">
+        <span class="code-lang">SQL</span>
+        <span class="code-filename">07_product_knowledge.sql</span>
+      </div>
+      <pre><span class="kw">CREATE TABLE</span> product_knowledge (
+    id           <span class="ty">UUID</span>         <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span>(),
+    category     <span class="ty">VARCHAR</span>(<span class="nu">100</span>) <span class="kw">NOT NULL</span>,  <span class="cm">-- ex: 'preco', 'localizacao', 'infraestrutura'</span>
+    title        <span class="ty">VARCHAR</span>(<span class="nu">255</span>) <span class="kw">NOT NULL</span>,
+    content      <span class="ty">TEXT</span>         <span class="kw">NOT NULL</span>,
+    last_updated <span class="ty">TIMESTAMPTZ</span> <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="kw">CREATE INDEX</span> idx_product_knowledge_category
+    <span class="kw">ON</span> product_knowledge (category);
+
+<span class="cm">-- Full-Text Search (português) sobre título + conteúdo</span>
+<span class="kw">CREATE INDEX</span> idx_product_knowledge_fts
+    <span class="kw">ON</span> product_knowledge
+    <span class="kw">USING GIN</span> (
+        <span class="fn">to_tsvector</span>(<span class="st">'portuguese'</span>, <span class="fn">coalesce</span>(title, <span class="st">''</span>) <span class="op">||</span> <span class="st">' '</span> <span class="op">||</span> <span class="fn">coalesce</span>(content, <span class="st">''</span>))
+    );</pre>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════ 3 · database.py ════════════════════════ -->
+  <section id="database-py">
+    <p class="section-label">Seção 03</p>
+    <h2 class="section-title">database.py — SQLAlchemy 2.0 Async</h2>
+    <p class="prose">Configuração do engine assíncrono, fábrica de sessões e dependency injection para FastAPI. Usa <code>asyncpg</code> como driver.</p>
+
+    <div class="callout">
+      <strong>Dependências:</strong>
+      <code>sqlalchemy[asyncio]&gt;=2.0</code> &nbsp;|&nbsp;
+      <code>asyncpg&gt;=0.29</code> &nbsp;|&nbsp;
+      <code>pydantic-settings&gt;=2.0</code>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Python</span>
+        <span class="code-filename">app/database.py</span>
+      </div>
+      <pre><span class="py-cm">"""
+database.py — SQLAlchemy 2.0 async engine + session factory.
+Driver: asyncpg  |  PostgreSQL 15
+"""</span>
+<span class="py-kw">from</span> <span class="py-fn">__future__</span> <span class="py-kw">import</span> annotations
+
+<span class="py-kw">from</span> collections.abc <span class="py-kw">import</span> AsyncGenerator
+<span class="py-kw">from</span> typing <span class="py-kw">import</span> Any
+
+<span class="py-kw">from</span> sqlalchemy <span class="py-kw">import</span> event, text
+<span class="py-kw">from</span> sqlalchemy.ext.asyncio <span class="py-kw">import</span> (
+    AsyncConnection,
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+<span class="py-kw">from</span> sqlalchemy.orm <span class="py-kw">import</span> DeclarativeBase
+
+<span class="py-kw">from</span> app.config <span class="py-kw">import</span> settings
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Base declarativa — todas as models herdam desta classe
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">Base</span>(DeclarativeBase):
+    <span class="py-cm">"""Base com metadados compartilhados para todas as tabelas ORM."""</span>
+    pass
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Engine assíncrono
+# ──────────────────────────────────────────────────────────────────────────────</span>
+engine: AsyncEngine = create_async_engine(
+    settings.DATABASE_URL,          <span class="py-cm"># postgresql+asyncpg://user:pass@host:5432/dbname</span>
+    echo=settings.DB_ECHO,          <span class="py-cm"># True em desenvolvimento para logar SQL</span>
+    pool_size=settings.DB_POOL_SIZE,          <span class="py-cm"># default: 10</span>
+    max_overflow=settings.DB_MAX_OVERFLOW,    <span class="py-cm"># default: 20</span>
+    pool_pre_ping=<span class="py-kw">True</span>,             <span class="py-cm"># detecta conexões mortas</span>
+    pool_recycle=<span class="py-fn">3600</span>,              <span class="py-cm"># recicla conexões a cada 1h</span>
+    connect_args={
+        <span class="py-str">"server_settings"</span>: {
+            <span class="py-str">"jit"</span>: <span class="py-str">"off"</span>,            <span class="py-cm"># desativa JIT para queries curtas (latência)</span>
+            <span class="py-str">"application_name"</span>: <span class="py-str">"atendente_ia"</span>,
+        }
+    },
+)
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Session factory
+# ──────────────────────────────────────────────────────────────────────────────</span>
+AsyncSessionFactory: async_sessionmaker[AsyncSession] = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    expire_on_commit=<span class="py-kw">False</span>,          <span class="py-cm"># evita lazy load após commit em async</span>
+    autoflush=<span class="py-kw">False</span>,
+    autocommit=<span class="py-kw">False</span>,
+)
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Dependency FastAPI: get_db
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">async def</span> <span class="py-fn">get_db</span>() -> AsyncGenerator[AsyncSession, <span class="py-kw">None</span>]:
+    <span class="py-cm">"""
+    Dependency injetada via Depends(get_db) em routers FastAPI.
+
+    Uso:
+        @router.post("/clientes")
+        async def criar_cliente(db: AsyncSession = Depends(get_db)):
+            ...
+    """</span>
+    <span class="py-kw">async with</span> AsyncSessionFactory() <span class="py-kw">as</span> session:
+        <span class="py-kw">try</span>:
+            <span class="py-kw">yield</span> session
+            <span class="py-kw">await</span> session.commit()
+        <span class="py-kw">except</span> Exception:
+            <span class="py-kw">await</span> session.rollback()
+            <span class="py-kw">raise</span>
+        <span class="py-kw">finally</span>:
+            <span class="py-kw">await</span> session.close()
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Helpers para lifespan da aplicação (FastAPI)
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">async def</span> <span class="py-fn">create_all_tables</span>() -> <span class="py-kw">None</span>:
+    <span class="py-cm">"""Cria tabelas no banco (somente para testes ou setup inicial).
+    Em produção prefer Alembic."""</span>
+    <span class="py-kw">async with</span> engine.begin() <span class="py-kw">as</span> conn:
+        <span class="py-kw">await</span> conn.run_sync(Base.metadata.create_all)
+
+
+<span class="py-kw">async def</span> <span class="py-fn">drop_all_tables</span>() -> <span class="py-kw">None</span>:
+    <span class="py-cm">"""Remove todas as tabelas (use apenas em testes)."""</span>
+    <span class="py-kw">async with</span> engine.begin() <span class="py-kw">as</span> conn:
+        <span class="py-kw">await</span> conn.run_sync(Base.metadata.drop_all)
+
+
+<span class="py-kw">async def</span> <span class="py-fn">check_connection</span>() -> <span class="py-fn">bool</span>:
+    <span class="py-cm">"""Health-check da conexão com o banco."""</span>
+    <span class="py-kw">try</span>:
+        <span class="py-kw">async with</span> engine.connect() <span class="py-kw">as</span> conn:
+            <span class="py-kw">await</span> conn.execute(text(<span class="py-str">"SELECT 1"</span>))
+        <span class="py-kw">return True</span>
+    <span class="py-kw">except</span> Exception:
+        <span class="py-kw">return False</span>
+
+
+<span class="py-kw">async def</span> <span class="py-fn">dispose_engine</span>() -> <span class="py-kw">None</span>:
+    <span class="py-cm">"""Fecha todas as conexões do pool (chamar no shutdown do app)."""</span>
+    <span class="py-kw">await</span> engine.dispose()</pre>
+    </div>
+
+    <h3 class="subsection-title">config.py — Settings com Pydantic</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Python</span>
+        <span class="code-filename">app/config.py</span>
+      </div>
+      <pre><span class="py-cm">"""
+config.py — Variáveis de ambiente tipadas com pydantic-settings.
+"""</span>
+<span class="py-kw">from</span> pydantic_settings <span class="py-kw">import</span> BaseSettings, SettingsConfigDict
+
+
+<span class="py-kw">class</span> <span class="py-cl">Settings</span>(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=<span class="py-str">".env"</span>,
+        env_file_encoding=<span class="py-str">"utf-8"</span>,
+        case_sensitive=<span class="py-kw">False</span>,
+        extra=<span class="py-str">"ignore"</span>,
+    )
+
+    <span class="py-cm"># Banco de dados</span>
+    DATABASE_URL: <span class="py-fn">str</span> = <span class="py-str">"postgresql+asyncpg://postgres:postgres@localhost:5432/atendente_ia"</span>
+    DB_ECHO: <span class="py-fn">bool</span> = <span class="py-kw">False</span>
+    DB_POOL_SIZE: <span class="py-fn">int</span> = <span class="py-fn">10</span>
+    DB_MAX_OVERFLOW: <span class="py-fn">int</span> = <span class="py-fn">20</span>
+
+    <span class="py-cm"># Aplicação</span>
+    APP_ENV: <span class="py-fn">str</span> = <span class="py-str">"development"</span>    <span class="py-cm"># development | staging | production</span>
+    DEBUG: <span class="py-fn">bool</span> = <span class="py-kw">True</span>
+
+
+settings = Settings()</pre>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════ 4 · models.py ══════════════════════════ -->
+  <section id="models-py">
+    <p class="section-label">Seção 04</p>
+    <h2 class="section-title">models.py — ORM Declarativo SQLAlchemy 2.0</h2>
+    <p class="prose">Modelos ORM usando a API moderna do SQLAlchemy 2.0: <code>Mapped[T]</code>, <code>mapped_column()</code> e anotações de tipo nativas. Cada model mapeia exatamente para o DDL definido na seção anterior.</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Python</span>
+        <span class="code-filename">app/models.py</span>
+      </div>
+      <pre><span class="py-cm">"""
+models.py — ORM SQLAlchemy 2.0 com Mapped / mapped_column.
+Compatível com asyncpg + PostgreSQL 15.
+"""</span>
+<span class="py-kw">from</span> <span class="py-fn">__future__</span> <span class="py-kw">import</span> annotations
+
+<span class="py-kw">import</span> uuid
+<span class="py-kw">from</span> datetime <span class="py-kw">import</span> datetime
+<span class="py-kw">from</span> typing <span class="py-kw">import</span> Optional
+
+<span class="py-kw">from</span> sqlalchemy <span class="py-kw">import</span> (
+    Boolean,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+)
+<span class="py-kw">from</span> sqlalchemy.dialects.postgresql <span class="py-kw">import</span> ARRAY, TIMESTAMPTZ, UUID
+<span class="py-kw">from</span> sqlalchemy.orm <span class="py-kw">import</span> (
+    Mapped,
+    mapped_column,
+    relationship,
+)
+
+<span class="py-kw">from</span> app.database <span class="py-kw">import</span> Base
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Enums Python — espelham os CREATE TYPE do PostgreSQL
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">import</span> enum
+
+
+<span class="py-kw">class</span> <span class="py-cl">ClientStatusEnum</span>(str, enum.Enum):
+    new       = <span class="py-str">"new"</span>
+    warm      = <span class="py-str">"warm"</span>
+    scheduled = <span class="py-str">"scheduled"</span>
+    converted = <span class="py-str">"converted"</span>
+    lost      = <span class="py-str">"lost"</span>
+
+
+<span class="py-kw">class</span> <span class="py-cl">MessageDirectionEnum</span>(str, enum.Enum):
+    inbound  = <span class="py-str">"inbound"</span>
+    outbound = <span class="py-str">"outbound"</span>
+
+
+<span class="py-kw">class</span> <span class="py-cl">VisitStatusEnum</span>(str, enum.Enum):
+    pending   = <span class="py-str">"pending"</span>
+    confirmed = <span class="py-str">"confirmed"</span>
+    cancelled = <span class="py-str">"cancelled"</span>
+    completed = <span class="py-str">"completed"</span>
+
+
+<span class="py-kw">class</span> <span class="py-cl">FollowupStatusEnum</span>(str, enum.Enum):
+    pending   = <span class="py-str">"pending"</span>
+    sent      = <span class="py-str">"sent"</span>
+    cancelled = <span class="py-str">"cancelled"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: Client
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">Client</span>(Base):
+    <span class="py-cm">"""Lead/cliente que entrou em contato via WhatsApp."""</span>
+    __tablename__ = <span class="py-str">"clients"</span>
+
+    id:         Mapped[uuid.UUID]           = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    phone:      Mapped[str]                 = mapped_column(String(<span class="py-fn">30</span>), unique=<span class="py-kw">True</span>, nullable=<span class="py-kw">False</span>, index=<span class="py-kw">True</span>)
+    name:       Mapped[Optional[str]]       = mapped_column(String(<span class="py-fn">255</span>), nullable=<span class="py-kw">True</span>)
+    status:     Mapped[ClientStatusEnum]    = mapped_column(
+        Enum(ClientStatusEnum, name=<span class="py-str">"client_status_enum"</span>, create_type=<span class="py-kw">False</span>),
+        nullable=<span class="py-kw">False</span>,
+        default=ClientStatusEnum.new,
+        index=<span class="py-kw">True</span>,
+    )
+    source:     Mapped[Optional[str]]       = mapped_column(String(<span class="py-fn">100</span>), nullable=<span class="py-kw">True</span>)
+    created_at: Mapped[datetime]            = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+    updated_at: Mapped[datetime]            = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now(), onupdate=func.now())
+
+    <span class="py-cm"># Relacionamentos</span>
+    conversations:   Mapped[list[<span class="py-str">"Conversation"</span>]]  = relationship(back_populates=<span class="py-str">"client"</span>, cascade=<span class="py-str">"all, delete-orphan"</span>, lazy=<span class="py-str">"selectin"</span>)
+    summary:         Mapped[Optional[<span class="py-str">"ClientSummary"</span>]] = relationship(back_populates=<span class="py-str">"client"</span>, uselist=<span class="py-kw">False</span>, cascade=<span class="py-str">"all, delete-orphan"</span>, lazy=<span class="py-str">"selectin"</span>)
+    scheduled_visits: Mapped[list[<span class="py-str">"ScheduledVisit"</span>]] = relationship(back_populates=<span class="py-str">"client"</span>, cascade=<span class="py-str">"all, delete-orphan"</span>, lazy=<span class="py-str">"selectin"</span>)
+    followups:        Mapped[list[<span class="py-str">"FollowupQueue"</span>]]  = relationship(back_populates=<span class="py-str">"client"</span>, cascade=<span class="py-str">"all, delete-orphan"</span>, lazy=<span class="py-str">"selectin"</span>)
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;Client id={self.id} phone={self.phone!r} status={self.status}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: Conversation
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">Conversation</span>(Base):
+    <span class="py-cm">"""Sessão de conversa — agrupa mensagens de uma interação.</span>
+<span class="py-cm">    Um cliente pode ter N conversas ao longo do tempo."""</span>
+    __tablename__ = <span class="py-str">"conversations"</span>
+
+    id:              Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    client_id:       Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), ForeignKey(<span class="py-str">"clients.id"</span>, ondelete=<span class="py-str">"CASCADE"</span>), nullable=<span class="py-kw">False</span>, index=<span class="py-kw">True</span>)
+    started_at:      Mapped[datetime]  = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+    last_message_at: Mapped[datetime]  = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+    is_active:       Mapped[bool]      = mapped_column(Boolean, nullable=<span class="py-kw">False</span>, default=<span class="py-kw">True</span>, index=<span class="py-kw">True</span>)
+    message_count:   Mapped[int]       = mapped_column(Integer, nullable=<span class="py-kw">False</span>, default=<span class="py-fn">0</span>)
+
+    <span class="py-cm"># Relacionamentos</span>
+    client:   Mapped[<span class="py-str">"Client"</span>]       = relationship(back_populates=<span class="py-str">"conversations"</span>)
+    messages: Mapped[list[<span class="py-str">"Message"</span>]] = relationship(back_populates=<span class="py-str">"conversation"</span>, cascade=<span class="py-str">"all, delete-orphan"</span>, order_by=<span class="py-str">"Message.sent_at"</span>, lazy=<span class="py-str">"selectin"</span>)
+
+    __table_args__ = (
+        Index(<span class="py-str">"idx_conversations_client_id"</span>, <span class="py-str">"client_id"</span>),
+        Index(<span class="py-str">"idx_conversations_last_message_at"</span>, <span class="py-str">"last_message_at"</span>),
+    )
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;Conversation id={self.id} client_id={self.client_id} active={self.is_active}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: Message
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">Message</span>(Base):
+    <span class="py-cm">"""Mensagem individual inbound (cliente) ou outbound (IA)."""</span>
+    __tablename__ = <span class="py-str">"messages"</span>
+
+    id:              Mapped[uuid.UUID]          = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID]          = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), ForeignKey(<span class="py-str">"conversations.id"</span>, ondelete=<span class="py-str">"CASCADE"</span>), nullable=<span class="py-kw">False</span>)
+    direction:       Mapped[MessageDirectionEnum] = mapped_column(
+        Enum(MessageDirectionEnum, name=<span class="py-str">"message_direction_enum"</span>, create_type=<span class="py-kw">False</span>),
+        nullable=<span class="py-kw">False</span>,
+    )
+    content:     Mapped[str]           = mapped_column(Text, nullable=<span class="py-kw">False</span>)
+    sent_at:     Mapped[datetime]      = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+    tokens_used: Mapped[Optional[int]] = mapped_column(Integer, nullable=<span class="py-kw">True</span>, default=<span class="py-fn">0</span>)
+
+    <span class="py-cm"># Relacionamentos</span>
+    conversation: Mapped[<span class="py-str">"Conversation"</span>] = relationship(back_populates=<span class="py-str">"messages"</span>)
+
+    __table_args__ = (
+        Index(<span class="py-str">"idx_messages_conversation_id"</span>, <span class="py-str">"conversation_id"</span>),
+        Index(<span class="py-str">"idx_messages_sent_at"</span>, <span class="py-str">"conversation_id"</span>, <span class="py-str">"sent_at"</span>),
+    )
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        preview = self.content[:<span class="py-fn">40</span>].replace(<span class="py-str">"\n"</span>, <span class="py-str">" "</span>)
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;Message {self.direction} {self.sent_at:%H:%M} {preview!r}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: ClientSummary
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">ClientSummary</span>(Base):
+    <span class="py-cm">"""Resumo gerado pela IA — 1:1 com clients.
+    Atualizado a cada N mensagens ou ao final de uma conversa."""</span>
+    __tablename__ = <span class="py-str">"client_summaries"</span>
+
+    id:                     Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    client_id:              Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), ForeignKey(<span class="py-str">"clients.id"</span>, ondelete=<span class="py-str">"CASCADE"</span>), nullable=<span class="py-kw">False</span>, unique=<span class="py-kw">True</span>)
+    summary:                Mapped[Optional[str]]  = mapped_column(Text, nullable=<span class="py-kw">True</span>)
+    interests:              Mapped[list[str]]       = mapped_column(ARRAY(Text), nullable=<span class="py-kw">False</span>, default=list)
+    objections:             Mapped[list[str]]       = mapped_column(ARRAY(Text), nullable=<span class="py-kw">False</span>, default=list)
+    emotional_tone:         Mapped[Optional[str]]  = mapped_column(String(<span class="py-fn">50</span>), nullable=<span class="py-kw">True</span>)
+    last_updated_at:        Mapped[datetime]       = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+    message_count_at_update: Mapped[int]            = mapped_column(Integer, nullable=<span class="py-kw">False</span>, default=<span class="py-fn">0</span>)
+
+    <span class="py-cm"># Relacionamentos</span>
+    client: Mapped[<span class="py-str">"Client"</span>] = relationship(back_populates=<span class="py-str">"summary"</span>)
+
+    __table_args__ = (
+        Index(<span class="py-str">"idx_client_summaries_client_id"</span>, <span class="py-str">"client_id"</span>, unique=<span class="py-kw">True</span>),
+        Index(<span class="py-str">"idx_client_summaries_last_updated"</span>, <span class="py-str">"last_updated_at"</span>),
+    )
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;ClientSummary client_id={self.client_id} tone={self.emotional_tone!r}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: ScheduledVisit
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">ScheduledVisit</span>(Base):
+    <span class="py-cm">"""Visita agendada ao loteamento — criada pela IA, notifica corretor."""</span>
+    __tablename__ = <span class="py-str">"scheduled_visits"</span>
+
+    id:              Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    client_id:       Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), ForeignKey(<span class="py-str">"clients.id"</span>, ondelete=<span class="py-str">"CASCADE"</span>), nullable=<span class="py-kw">False</span>)
+    visit_date:      Mapped[datetime]       = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>)
+    visit_time:      Mapped[Optional[str]]  = mapped_column(String(<span class="py-fn">10</span>), nullable=<span class="py-kw">True</span>)
+    status:          Mapped[VisitStatusEnum] = mapped_column(
+        Enum(VisitStatusEnum, name=<span class="py-str">"visit_status_enum"</span>, create_type=<span class="py-kw">False</span>),
+        nullable=<span class="py-kw">False</span>,
+        default=VisitStatusEnum.pending,
+        index=<span class="py-kw">True</span>,
+    )
+    broker_notified: Mapped[bool]           = mapped_column(Boolean, nullable=<span class="py-kw">False</span>, default=<span class="py-kw">False</span>)
+    briefing:        Mapped[Optional[str]]  = mapped_column(Text, nullable=<span class="py-kw">True</span>)
+    created_at:      Mapped[datetime]       = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+
+    <span class="py-cm"># Relacionamentos</span>
+    client: Mapped[<span class="py-str">"Client"</span>] = relationship(back_populates=<span class="py-str">"scheduled_visits"</span>)
+
+    __table_args__ = (
+        Index(<span class="py-str">"idx_scheduled_visits_client_id"</span>, <span class="py-str">"client_id"</span>),
+        Index(<span class="py-str">"idx_scheduled_visits_visit_date"</span>, <span class="py-str">"visit_date"</span>),
+    )
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;ScheduledVisit client_id={self.client_id} date={self.visit_date:%Y-%m-%d} status={self.status}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: FollowupQueue
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">FollowupQueue</span>(Base):
+    <span class="py-cm">"""Fila de mensagens de acompanhamento agendadas para envio futuro."""</span>
+    __tablename__ = <span class="py-str">"followup_queue"</span>
+
+    id:               Mapped[uuid.UUID]         = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    client_id:        Mapped[uuid.UUID]         = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), ForeignKey(<span class="py-str">"clients.id"</span>, ondelete=<span class="py-str">"CASCADE"</span>), nullable=<span class="py-kw">False</span>)
+    scheduled_for:    Mapped[datetime]          = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>)
+    message_template: Mapped[Optional[str]]     = mapped_column(String(<span class="py-fn">100</span>), nullable=<span class="py-kw">True</span>)
+    status:           Mapped[FollowupStatusEnum] = mapped_column(
+        Enum(FollowupStatusEnum, name=<span class="py-str">"followup_status_enum"</span>, create_type=<span class="py-kw">False</span>),
+        nullable=<span class="py-kw">False</span>,
+        default=FollowupStatusEnum.pending,
+        index=<span class="py-kw">True</span>,
+    )
+    attempt_number: Mapped[int]      = mapped_column(Integer, nullable=<span class="py-kw">False</span>, default=<span class="py-fn">1</span>)
+    created_at:     Mapped[datetime] = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+
+    <span class="py-cm"># Relacionamentos</span>
+    client: Mapped[<span class="py-str">"Client"</span>] = relationship(back_populates=<span class="py-str">"followups"</span>)
+
+    __table_args__ = (
+        Index(<span class="py-str">"idx_followup_queue_client_id"</span>, <span class="py-str">"client_id"</span>),
+        Index(<span class="py-str">"idx_followup_queue_scheduled_for"</span>, <span class="py-str">"scheduled_for"</span>),
+    )
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;FollowupQueue client_id={self.client_id} for={self.scheduled_for} status={self.status}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Model: ProductKnowledge
+# ──────────────────────────────────────────────────────────────────────────────</span>
+<span class="py-kw">class</span> <span class="py-cl">ProductKnowledge</span>(Base):
+    <span class="py-cm">"""Base de conhecimento do produto — consultada pela IA para responder
+    perguntas sobre o loteamento (preços, infraestrutura, localização, etc.)."""</span>
+    __tablename__ = <span class="py-str">"product_knowledge"</span>
+
+    id:           Mapped[uuid.UUID]     = mapped_column(UUID(as_uuid=<span class="py-kw">True</span>), primary_key=<span class="py-kw">True</span>, default=uuid.uuid4)
+    category:     Mapped[str]           = mapped_column(String(<span class="py-fn">100</span>), nullable=<span class="py-kw">False</span>, index=<span class="py-kw">True</span>)
+    title:        Mapped[str]           = mapped_column(String(<span class="py-fn">255</span>), nullable=<span class="py-kw">False</span>)
+    content:      Mapped[str]           = mapped_column(Text, nullable=<span class="py-kw">False</span>)
+    last_updated: Mapped[datetime]      = mapped_column(TIMESTAMPTZ, nullable=<span class="py-kw">False</span>, server_default=func.now())
+
+    __table_args__ = (
+        Index(<span class="py-str">"idx_product_knowledge_category"</span>, <span class="py-str">"category"</span>),
+    )
+
+    <span class="py-kw">def</span> <span class="py-fn">__repr__</span>(self) -> str:
+        <span class="py-kw">return</span> <span class="py-str">f"&lt;ProductKnowledge category={self.category!r} title={self.title!r}&gt;"</span>
+
+
+<span class="py-cm"># ──────────────────────────────────────────────────────────────────────────────
+# Exports convenientes
+# ──────────────────────────────────────────────────────────────────────────────</span>
+__all__ = [
+    <span class="py-str">"Base"</span>,
+    <span class="py-str">"Client"</span>,
+    <span class="py-str">"ClientStatusEnum"</span>,
+    <span class="py-str">"Conversation"</span>,
+    <span class="py-str">"Message"</span>,
+    <span class="py-str">"MessageDirectionEnum"</span>,
+    <span class="py-str">"ClientSummary"</span>,
+    <span class="py-str">"ScheduledVisit"</span>,
+    <span class="py-str">"VisitStatusEnum"</span>,
+    <span class="py-str">"FollowupQueue"</span>,
+    <span class="py-str">"FollowupStatusEnum"</span>,
+    <span class="py-str">"ProductKnowledge"</span>,
+]</pre>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════ 5 · ALEMBIC ════════════════════════════ -->
+  <section id="alembic">
+    <p class="section-label">Seção 05</p>
+    <h2 class="section-title">Alembic — Migração Inicial</h2>
+    <p class="prose">Passos completos para inicializar o Alembic com suporte async e gerar a migration que cria todos os ENUMs, tabelas e índices do zero.</p>
+
+    <h3 class="subsection-title">1. Instalação e inicialização</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Shell</span>
+        <span class="code-filename">terminal</span>
+      </div>
+      <pre><span class="cm"># Instalar dependências</span>
+pip install alembic asyncpg sqlalchemy[asyncio]
+
+<span class="cm"># Inicializar Alembic com template async</span>
+alembic init -t async alembic
+
+<span class="cm"># Estrutura criada:
+# alembic/
+#   env.py          ← configurar aqui
+#   versions/       ← migrations geradas aqui
+#   script.py.mako  ← template de migration
+# alembic.ini       ← config geral</span></pre>
+    </div>
+
+    <h3 class="subsection-title">2. alembic.ini — configuração da URL</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">INI</span>
+        <span class="code-filename">alembic.ini</span>
+      </div>
+      <pre><span class="cm"># alembic.ini (trecho relevante)</span>
+[alembic]
+script_location = alembic
+
+<span class="cm"># Deixar vazio — URL lida dinamicamente em env.py via pydantic-settings</span>
+sqlalchemy.url =
+
+<span class="cm"># Formato de arquivo de versão</span>
+file_template = %%(year)d%%(month).2d%%(day).2d_%%(hour).2d%%(minute).2d_%%(rev)s_%%(slug)s</pre>
+    </div>
+
+    <h3 class="subsection-title">3. alembic/env.py — configuração async</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Python</span>
+        <span class="code-filename">alembic/env.py</span>
+      </div>
+      <pre><span class="py-kw">import</span> asyncio
+<span class="py-kw">from</span> logging.config <span class="py-kw">import</span> fileConfig
+
+<span class="py-kw">from</span> sqlalchemy.ext.asyncio <span class="py-kw">import</span> create_async_engine
+<span class="py-kw">from</span> alembic <span class="py-kw">import</span> context
+
+<span class="py-cm"># Importar Base e models para autogenerate detectar tabelas</span>
+<span class="py-kw">from</span> app.database <span class="py-kw">import</span> Base
+<span class="py-kw">import</span> app.models  <span class="py-cm"># noqa: F401 — side-effect: registra todos os models na Base</span>
+<span class="py-kw">from</span> app.config <span class="py-kw">import</span> settings
+
+config = context.config
+<span class="py-kw">if</span> config.config_file_name <span class="py-kw">is not None</span>:
+    fileConfig(config.config_file_name)
+
+target_metadata = Base.metadata
+
+
+<span class="py-kw">def</span> <span class="py-fn">run_migrations_offline</span>() -> <span class="py-kw">None</span>:
+    context.configure(
+        url=settings.DATABASE_URL,
+        target_metadata=target_metadata,
+        literal_binds=<span class="py-kw">True</span>,
+        dialect_opts={<span class="py-str">"paramstyle"</span>: <span class="py-str">"named"</span>},
+    )
+    <span class="py-kw">with</span> context.begin_transaction():
+        context.run_migrations()
+
+
+<span class="py-kw">async def</span> <span class="py-fn">run_migrations_online</span>() -> <span class="py-kw">None</span>:
+    connectable = create_async_engine(settings.DATABASE_URL)
+
+    <span class="py-kw">async with</span> connectable.connect() <span class="py-kw">as</span> connection:
+        <span class="py-kw">await</span> connection.run_sync(
+            <span class="py-kw">lambda</span> sync_conn: context.configure(
+                connection=sync_conn,
+                target_metadata=target_metadata,
+                compare_type=<span class="py-kw">True</span>,       <span class="py-cm"># detecta mudanças de tipo de coluna</span>
+                compare_server_default=<span class="py-kw">True</span>,
+                include_schemas=<span class="py-kw">True</span>,
+            )
+        )
+        <span class="py-kw">async with</span> connection.begin():
+            <span class="py-kw">await</span> connection.run_sync(
+                <span class="py-kw">lambda</span> sync_conn: context.run_migrations()
+            )
+
+    <span class="py-kw">await</span> connectable.dispose()
+
+
+<span class="py-kw">if</span> context.is_offline_mode():
+    run_migrations_offline()
+<span class="py-kw">else</span>:
+    asyncio.run(run_migrations_online())</pre>
+    </div>
+
+    <h3 class="subsection-title">4. Gerar e aplicar a migration inicial</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Shell</span>
+        <span class="code-filename">terminal</span>
+      </div>
+      <pre><span class="cm"># 1. Garantir que o banco PostgreSQL esteja em execução e .env configurado
+#    DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/atendente_ia</span>
+
+<span class="cm"># 2. Criar o banco (se não existir)</span>
+createdb -U postgres atendente_ia
+
+<span class="cm"># 3. Aplicar os ENUMs manualmente ANTES do autogenerate
+#    (Alembic não cria custom ENUMs via autogenerate automaticamente)</span>
+psql -U postgres -d atendente_ia -f 00_enums.sql
+
+<span class="cm"># 4. Gerar a migration initial com autogenerate</span>
+alembic revision --autogenerate -m "initial_schema"
+
+<span class="cm"># 5. Revisar o arquivo gerado em alembic/versions/
+#    Verificar se todas as tabelas e índices estão presentes</span>
+
+<span class="cm"># 6. Aplicar a migration</span>
+alembic upgrade head
+
+<span class="cm"># 7. Verificar histórico</span>
+alembic history --verbose
+alembic current
+
+<span class="cm"># 8. Rollback se necessário</span>
+alembic downgrade -1    <span class="cm"># volta 1 step</span>
+alembic downgrade base  <span class="cm"># volta ao estado inicial</span></pre>
+    </div>
+
+    <h3 class="subsection-title">5. Estrutura recomendada do projeto</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Text</span>
+        <span class="code-filename">project layout</span>
+      </div>
+      <pre>atendente-ia/
+├── alembic/
+│   ├── versions/
+│   │   └── 20250519_0900_abc123_initial_schema.py
+│   ├── env.py
+│   └── script.py.mako
+├── alembic.ini
+├── app/
+│   ├── __init__.py
+│   ├── config.py         ← Settings (pydantic-settings)
+│   ├── database.py       ← engine + session + get_db
+│   ├── models.py         ← ORM models
+│   ├── main.py           ← FastAPI app + lifespan
+│   └── routers/
+│       ├── clients.py
+│       ├── conversations.py
+│       └── visits.py
+├── sql/
+│   ├── 00_enums.sql
+│   ├── 01_clients.sql
+│   ├── 02_conversations.sql
+│   ├── 03_messages.sql
+│   ├── 04_client_summaries.sql
+│   ├── 05_scheduled_visits.sql
+│   ├── 06_followup_queue.sql
+│   └── 07_product_knowledge.sql
+├── .env
+└── requirements.txt</pre>
+    </div>
+
+    <h3 class="subsection-title">6. requirements.txt</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Text</span>
+        <span class="code-filename">requirements.txt</span>
+      </div>
+      <pre>fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+sqlalchemy[asyncio]>=2.0.30
+asyncpg>=0.29.0
+alembic>=1.13.0
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+python-dotenv>=1.0.0</pre>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════ 6 · CHECKLIST ══════════════════════════ -->
+  <section id="checklist">
+    <p class="section-label">Seção 06</p>
+    <h2 class="section-title">Checklist de Validação</h2>
+    <p class="prose">Lista de verificação para confirmar que o schema está corretamente implementado antes de avançar para a Fase 2.</p>
+
+    <h3 class="subsection-title">Banco de Dados</h3>
+    <ul class="checklist">
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Extensão uuid-ossp ativa</strong><br>
+        <code>SELECT * FROM pg_extension WHERE extname = 'uuid-ossp';</code> deve retornar 1 linha.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>4 ENUMs criados</strong><br>
+        <code>SELECT typname FROM pg_type WHERE typcategory = 'E';</code> deve listar: <code>client_status_enum</code>, <code>message_direction_enum</code>, <code>visit_status_enum</code>, <code>followup_status_enum</code>.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>7 tabelas criadas</strong><br>
+        <code>SELECT tablename FROM pg_tables WHERE schemaname = 'public';</code> deve retornar todas as 7 tabelas.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Índices parciais funcionando</strong><br>
+        Verificar com <code>\d conversations</code> e <code>\d scheduled_visits</code> no psql que os índices parciais (WHERE) estão listados.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>GIN indexes em client_summaries</strong><br>
+        <code>SELECT indexname FROM pg_indexes WHERE tablename = 'client_summaries';</code> deve incluir <code>idx_client_summaries_interests_gin</code> e <code>idx_client_summaries_objections_gin</code>.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Full-text search em product_knowledge</strong><br>
+        Testar: <code>SELECT * FROM product_knowledge WHERE to_tsvector('portuguese', title || ' ' || content) @@ plainto_tsquery('portuguese', 'infraestrutura');</code></div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Trigger updated_at em clients</strong><br>
+        <code>UPDATE clients SET name = 'Teste' WHERE id = '...'; SELECT updated_at FROM clients WHERE id = '...';</code> — <code>updated_at</code> deve ser atualizado.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>CASCADE DELETE funcionando</strong><br>
+        Deletar um cliente e confirmar que conversations, messages, summaries, visits e followups foram removidos em cascata.</div>
+      </li>
+    </ul>
+
+    <h3 class="subsection-title">SQLAlchemy / Python</h3>
+    <ul class="checklist">
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Conexão async bem-sucedida</strong><br>
+        <code>await check_connection()</code> retorna <code>True</code> sem exceções.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Models importam sem erro</strong><br>
+        <code>python -c "from app.models import *; print('OK')"</code> deve imprimir <code>OK</code>.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>get_db funciona como dependency</strong><br>
+        Endpoint de health-check <code>GET /health/db</code> deve retornar 200 ao usar <code>Depends(get_db)</code>.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>CRUD básico funcional</strong><br>
+        Criar um <code>Client</code>, fazer query, atualizar status e deletar — tudo via sessão async sem erros de ORM.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Arrays TEXT[] lidos como list[str] em Python</strong><br>
+        <code>ClientSummary.interests</code> deve ser <code>list</code> após <code>await session.get(ClientSummary, id)</code>.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>ENUMs validados na inserção</strong><br>
+        Tentar inserir um status inválido (<code>status="unknown"</code>) deve lançar <code>sqlalchemy.exc.StatementError</code>.</div>
+      </li>
+    </ul>
+
+    <h3 class="subsection-title">Alembic</h3>
+    <ul class="checklist">
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>alembic current</strong> mostra a revision HEAD sem erros.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>alembic upgrade head</strong> em banco limpo completa sem erros.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>alembic downgrade base</strong> remove todas as tabelas sem erros.</div>
+      </li>
+      <li>
+        <span class="check-icon check-pending">○</span>
+        <div><strong>Novo autogenerate</strong> após upgrade head retorna mensagem <em>"No changes in schema detected"</em> (schema ORM e banco sincronizados).</div>
+      </li>
+    </ul>
+  </section>
+
+</div><!-- /page-wrap -->
+</body>
+</html>

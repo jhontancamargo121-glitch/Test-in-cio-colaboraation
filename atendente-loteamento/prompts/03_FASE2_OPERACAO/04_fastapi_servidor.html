@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Servidor FastAPI — Pipeline Completo Fase 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout.warn{border-left-color:var(--coral);background:rgba(217,97,78,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.callout-label.warn{color:var(--coral)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 03-04 · Fase 2 · ~2–3 dias</div>
+  <h1>Servidor <em>FastAPI</em><br>Pipeline Completo</h1>
+  <p class="subtitle">main.py, webhook, pipeline de 10 passos e config. A espinha dorsal do agente em produção.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> app/config.py</h2>
+  <pre data-lang="python"><code>from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    ANTHROPIC_API_KEY: str
+    DATABASE_URL: str
+    EVOLUTION_API_URL: str
+    EVOLUTION_API_KEY: str
+    EVOLUTION_INSTANCE: str
+    SECRET_KEY: str
+    DEBUG: bool = False
+    LOG_LEVEL: str = "INFO"
+    NOME_LOTEAMENTO: str = "Loteamento"
+    NOME_VENDEDOR: str = "Vendedor"
+    DASHBOARD_USER: str = "corretor"
+    DASHBOARD_PASSWORD: str = "mudar123"
+
+settings = Settings()
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">02</span> app/main.py</h2>
+  <pre data-lang="python"><code>import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.database import engine, Base
+from app.routers import webhook, dashboard, health
+from app.services.claude_client import ClaudeClient, _load_xml_library, _load_product_knowledge
+from app.services.scheduler import start_scheduler, stop_scheduler
+
+logging.basicConfig(level=settings.LOG_LEVEL)
+logger = logging.getLogger(__name__)
+
+# Singleton global do cliente Claude
+claude_client: ClaudeClient | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global claude_client
+    logger.info("Iniciando aplicação...")
+
+    # Criar tabelas se não existirem (Alembic cuida das migrações em prod)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    # Pré-carregar XML e produto em memória
+    _load_xml_library()
+    _load_product_knowledge()
+    claude_client = ClaudeClient()
+
+    # Iniciar scheduler de follow-ups
+    await start_scheduler()
+
+    logger.info("Aplicação pronta.")
+    yield
+
+    # Shutdown
+    await stop_scheduler()
+    await engine.dispose()
+    logger.info("Aplicação encerrada.")
+
+
+app = FastAPI(
+    title="Atendente IA Loteamento",
+    lifespan=lifespan,
+    docs_url="/docs" if settings.DEBUG else None,  # desabilitar docs em prod
+    redoc_url=None,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["POST", "GET"],
+    allow_headers=["*"],
+)
+
+app.include_router(health.router)
+app.include_router(webhook.router, prefix="/webhook")
+app.include_router(dashboard.router, prefix="/dashboard")
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">03</span> app/routers/webhook.py</h2>
+  <pre data-lang="python"><code>import logging
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.services.pipeline import process_message
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+# Número do próprio bot para evitar loop
+_BOT_PHONE: str | None = None
+
+
+@router.post("/whatsapp")
+async def whatsapp_webhook(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Recebe eventos do Evolution API.
+    Retorna 200 imediatamente — processamento em background.
+    Evolution API cancela o webhook se demorar > 10s.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="JSON inválido")
+
+    # Filtrar apenas mensagens de texto recebidas
+    event = payload.get("event", "")
+    if event != "messages.upsert":
+        return {"status": "ignored", "event": event}
+
+    data = payload.get("data", {})
+    key = data.get("key", {})
+
+    # Ignorar mensagens enviadas pelo próprio bot (evita loop infinito)
+    if key.get("fromMe", False):
+        return {"status": "ignored", "reason": "fromMe"}
+
+    message_obj = data.get("message", {})
+    # Suporte a texto simples e mensagens de legenda de imagem/vídeo
+    text = (
+        message_obj.get("conversation")
+        or message_obj.get("extendedTextMessage", {}).get("text")
+        or message_obj.get("imageMessage", {}).get("caption")
+        or ""
+    ).strip()
+
+    if not text:
+        return {"status": "ignored", "reason": "no_text"}
+
+    # Extrair telefone (remover sufixo @s.whatsapp.net)
+    raw_phone = key.get("remoteJid", "")
+    phone = raw_phone.replace("@s.whatsapp.net", "").replace("@g.us", "")
+
+    if not phone or "@g.us" in raw_phone:
+        # Ignorar grupos
+        return {"status": "ignored", "reason": "group_message"}
+
+    logger.info(f"Mensagem recebida de {phone[:4]}****: {text[:60]}...")
+
+    # Processar em background — retorna 200 imediatamente
+    background_tasks.add_task(process_message, phone=phone, message=text)
+
+    return {"status": "queued"}
+</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-label warn">por que background_tasks e não await direto</div>
+    <p>O pipeline completo leva 2–4 segundos (chamada ao Claude + banco). A Evolution API aguarda no máximo ~10s antes de reenviar o webhook. Com <code>background_tasks</code>, o 200 vai imediatamente e o processamento continua sem risco de timeout ou mensagem duplicada.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">04</span> app/services/pipeline.py</h2>
+  <pre data-lang="python"><code>"""
+Pipeline completo de 10 passos para cada mensagem recebida.
+"""
+import logging
+import re
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import async_session_factory
+from app.models.client import Client, ClientStatus
+from app.models.conversation import Conversation
+from app.models.message import Message, MessageDirection
+from app.models.visit import ScheduledVisit, VisitStatus
+from app.services.classifier import detect_intent
+from app.services.retriever import retrieve_examples
+from app.services.memory import load_client_context, format_context_for_prompt, maybe_update_summary
+from app.services.whatsapp import WhatsAppClient
+from app.services.briefing import generate_briefing
+from app import main as app_module  # para acessar claude_client singleton
+
+logger = logging.getLogger(__name__)
+
+# Padrões para detectar confirmação de agendamento na resposta do Claude
+SCHEDULING_KEYWORDS = re.compile(
+    r'\b(agend|confirm|marcad|visit|plantão|estarei|te espero|combinado|perfeito|anot)\w*\b',
+    re.IGNORECASE
+)
+DATE_PATTERN = re.compile(
+    r'\b(segunda|terça|quarta|quinta|sexta|sábado|domingo|amanhã|'
+    r'\d{1,2}[/\-]\d{1,2}|\d{1,2}\s+de\s+\w+)\b',
+    re.IGNORECASE
+)
+TIME_PATTERN = re.compile(r'\b\d{1,2}[h:]\d{0,2}\b|\b\d{1,2}\s*(hora|h)\b', re.IGNORECASE)
+
+
+async def process_message(phone: str, message: str) -> None:
+    """
+    Pipeline completo. Executado em background task.
+    Cria sua própria sessão de banco.
+    """
+    async with async_session_factory() as db:
+        try:
+            await _run_pipeline(phone=phone, message=message, db=db)
+        except Exception as e:
+            logger.exception(f"Erro no pipeline para {phone}: {e}")
+
+
+async def _run_pipeline(phone: str, message: str, db: AsyncSession) -> None:
+    whatsapp = WhatsAppClient()
+    claude = app_module.claude_client
+
+    # ── Passo 1: busca ou cria cliente ──────────────────────────────────
+    client = await _get_or_create_client(phone, db)
+
+    # ── Passo 2: busca ou cria conversa ativa ───────────────────────────
+    conversation = await _get_or_create_conversation(client.id, db)
+
+    # ── Passo 3: salva mensagem inbound ─────────────────────────────────
+    inbound_msg = Message(
+        conversation_id=conversation.id,
+        direction=MessageDirection.inbound,
+        content=message,
+        sent_at=datetime.utcnow(),
+    )
+    db.add(inbound_msg)
+    conversation.last_message_at = datetime.utcnow()
+    conversation.message_count = (conversation.message_count or 0) + 1
+    await db.commit()
+
+    # ── Passo 4: carrega contexto do cliente (3 camadas) ─────────────────
+    context = await load_client_context(client.id, db)
+    context_text = await format_context_for_prompt(context)
+
+    # ── Passo 5: detecta intenção/categoria ──────────────────────────────
+    category = await detect_intent(message=message, context=context_text, claude=claude)
+    logger.debug(f"Categoria detectada: {category} para {phone[:4]}****")
+
+    # ── Passo 6: RAG — recuperar exemplos relevantes ──────────────────────
+    examples = await retrieve_examples(message=message, category=category, top_k=3)
+
+    # ── Passo 7: gerar resposta via Claude com prompt caching ─────────────
+    response_text, usage = await claude.generate_response(
+        client_context=context_text,
+        current_message=message,
+        category=category,
+        examples=examples,
+    )
+    logger.info(
+        f"Resposta gerada para {phone[:4]}**** | "
+        f"tokens={usage['input_tokens']}+{usage['output_tokens']} | "
+        f"cache={usage['cache_read_tokens']} | "
+        f"custo=${usage['cost_usd']:.5f}"
+    )
+
+    # ── Passo 8: salva resposta outbound ─────────────────────────────────
+    outbound_msg = Message(
+        conversation_id=conversation.id,
+        direction=MessageDirection.outbound,
+        content=response_text,
+        sent_at=datetime.utcnow(),
+        tokens_used=usage["output_tokens"],
+    )
+    db.add(outbound_msg)
+    conversation.message_count = (conversation.message_count or 0) + 1
+
+    # ── Passo 9: envia via WhatsApp ───────────────────────────────────────
+    sent = await whatsapp.send_message_with_delay(phone=phone, text=response_text)
+    if not sent:
+        logger.error(f"Falha ao enviar mensagem para {phone[:4]}****")
+
+    # ── Passo 10: detectar agendamento confirmado ─────────────────────────
+    if _is_scheduling_confirmed(response_text):
+        visit_date, visit_time = _extract_datetime(response_text)
+        visit = ScheduledVisit(
+            client_id=client.id,
+            visit_date=visit_date,
+            visit_time=visit_time,
+            status=VisitStatus.pending,
+            broker_notified=False,
+        )
+        db.add(visit)
+        client.status = ClientStatus.scheduled
+        await db.commit()
+
+        # Gerar briefing do corretor em background
+        await generate_briefing(client_id=client.id, visit=visit, db=db, claude=claude)
+        logger.info(f"Visita agendada para cliente {phone[:4]}**** — briefing gerado")
+    else:
+        # Atualizar status para 'warm' se era 'new'
+        if client.status == ClientStatus.new:
+            client.status = ClientStatus.warm
+
+    await db.commit()
+
+    # Atualizar rolling summary se atingiu o intervalo (não bloqueia resposta)
+    await maybe_update_summary(client_id=client.id, db=db, claude_client=claude)
+
+
+async def _get_or_create_client(phone: str, db: AsyncSession) -> Client:
+    from sqlalchemy import select
+    client = await db.scalar(select(Client).where(Client.phone == phone))
+    if not client:
+        client = Client(phone=phone, status=ClientStatus.new)
+        db.add(client)
+        await db.commit()
+        await db.refresh(client)
+    return client
+
+
+async def _get_or_create_conversation(client_id: UUID, db: AsyncSession) -> Conversation:
+    from sqlalchemy import select
+    conv = await db.scalar(
+        select(Conversation)
+        .where(Conversation.client_id == client_id, Conversation.is_active == True)
+        .order_by(Conversation.started_at.desc())
+    )
+    if not conv:
+        conv = Conversation(client_id=client_id, started_at=datetime.utcnow(), is_active=True)
+        db.add(conv)
+        await db.commit()
+        await db.refresh(conv)
+    return conv
+
+
+def _is_scheduling_confirmed(text: str) -> bool:
+    """Heurística: agendamento confirmado se há palavra-chave + data + hora."""
+    has_keyword = bool(SCHEDULING_KEYWORDS.search(text))
+    has_date = bool(DATE_PATTERN.search(text))
+    has_time = bool(TIME_PATTERN.search(text))
+    return has_keyword and has_date and has_time
+
+
+def _extract_datetime(text: str) -> tuple[datetime | None, str | None]:
+    """Extrai data/hora do texto da resposta. Retorna None se não conseguir parsear."""
+    time_match = TIME_PATTERN.search(text)
+    time_str = time_match.group(0) if time_match else None
+    return None, time_str  # data completa requer NLP mais avançado — deixar None por ora
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">05</span> app/routers/health.py</h2>
+  <pre data-lang="python"><code>from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
+from app.database import get_db
+
+router = APIRouter()
+
+@router.get("/health")
+async def health(db: AsyncSession = Depends(get_db)):
+    try:
+        await db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return {"status": "ok" if db_ok else "degraded", "database": "ok" if db_ok else "error"}
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">06</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li><code>uvicorn app.main:app --reload</code> inicia sem erros</li>
+    <li><code>GET /health</code> retorna <code>{"status": "ok", "database": "ok"}</code></li>
+    <li>Enviar POST manual para <code>/webhook/whatsapp</code> com payload de teste retorna 200 imediatamente</li>
+    <li>Log mostra mensagem sendo processada em background</li>
+    <li>Resposta do Claude aparece nos logs com custo</li>
+    <li>Mensagem outbound salva no banco em <code>messages</code></li>
+    <li>Simular resposta com data+hora → verificar criação em <code>scheduled_visits</code></li>
+    <li>Mensagem "fromMe: true" é ignorada sem processar</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 2 · Prompt 04</span> · Servidor FastAPI · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

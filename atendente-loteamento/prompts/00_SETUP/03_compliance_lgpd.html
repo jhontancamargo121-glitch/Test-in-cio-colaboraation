@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compliance LGPD — Atendente IA Loteamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul,ol{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+ol{counter-reset:ol}
+ol li{position:relative;padding-left:30px;margin-bottom:8px;color:var(--ink-dim);counter-increment:ol;font-size:13.5px}
+ol li::before{content:counter(ol,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);font-weight:500}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout.warn{border-left-color:var(--coral);background:rgba(217,97,78,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.callout-label.warn{color:var(--coral)}
+.pii-row{display:grid;grid-template-columns:140px 1fr 1fr;gap:0;border:1px solid var(--line);margin:12px 0}
+.pii-row>div{padding:10px 14px;border-right:1px solid var(--line);font-size:13px}
+.pii-row>div:last-child{border-right:none}
+.pii-row.header>div{background:var(--bg-soft);font-weight:700;color:var(--ink);font-size:12px}
+.pii-row .tag{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal)}
+.pii-row .pattern{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-mute)}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 00-03 · Setup · Compliance</div>
+  <h1>Compliance <em>LGPD</em></h1>
+  <p class="subtitle">O que a lei exige, o que o sistema já faz automaticamente e o que você precisa garantir operacionalmente.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> Por que LGPD importa aqui</h2>
+  <p>O sistema coleta, processa e armazena dados pessoais de leads: nome, telefone, histórico de conversas, intenção de compra. Isso se enquadra diretamente na <strong>Lei Geral de Proteção de Dados (Lei 13.709/2018)</strong>.</p>
+  <p>Risco prático: multa de até 2% do faturamento, máximo R$50 milhões por infração. Para uma imobiliária, o risco reputacional pode ser ainda maior — leads vazados viram processos.</p>
+  <p>A boa notícia: as decisões de arquitetura já foram tomadas pensando em compliance. O sistema minimiza exposição de PII automaticamente.</p>
+
+  <div class="callout warn">
+    <div class="callout-label warn">este documento não é assessoria jurídica</div>
+    <p>Para operações em escala ou dúvidas sobre obrigações específicas, consulte um advogado especializado em LGPD. Este documento cobre apenas as salvaguardas técnicas implementadas.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">02</span> O que o sistema faz automaticamente (ADR-008)</h2>
+  <p>Antes de qualquer dado ser enviado à API da Anthropic, o módulo de anonimização substitui PII por tokens:</p>
+
+  <div class="pii-row header">
+    <div>Tipo de PII</div>
+    <div>Substituído por</div>
+    <div>Regex utilizado</div>
+  </div>
+  <div class="pii-row">
+    <div>CPF</div>
+    <div class="tag">[CPF_001]</div>
+    <div class="pattern">\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b</div>
+  </div>
+  <div class="pii-row">
+    <div>Telefone</div>
+    <div class="tag">[TEL_001]</div>
+    <div class="pattern">(\+55\s?)?(0?[1-9]{2})[\s.-]?9?\d{4}[\s.-]?\d{4}</div>
+  </div>
+  <div class="pii-row">
+    <div>E-mail</div>
+    <div class="tag">[EMAIL_001]</div>
+    <div class="pattern">[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}</div>
+  </div>
+  <div class="pii-row">
+    <div>RG</div>
+    <div class="tag">[RG_001]</div>
+    <div class="pattern">\b\d{1,2}\.?\d{3}\.?\d{3}[-]?[0-9Xx]\b</div>
+  </div>
+  <div class="pii-row">
+    <div>CEP</div>
+    <div class="tag">[CEP_001]</div>
+    <div class="pattern">\b\d{5}[-]?\d{3}\b</div>
+  </div>
+  <div class="pii-row">
+    <div>Nome próprio</div>
+    <div class="tag">[NOME_001]</div>
+    <div class="pattern">dicionário dos primeiros 20 nomes detectados</div>
+  </div>
+
+  <p>O mapping <code>{"[NOME_001]": "João Silva"}</code> é armazenado localmente na Fase 1 (arquivo <code>.json</code> junto ao TXT anonimizado). <strong>Nunca sai da sua máquina.</strong></p>
+
+  <h3>O que a Anthropic NÃO recebe</h3>
+  <ul>
+    <li>Nome real de nenhum lead</li>
+    <li>CPF, RG, telefone, e-mail de nenhuma pessoa</li>
+    <li>Endereço residencial identificável</li>
+  </ul>
+  <p>O que a Anthropic recebe: conversa com tokens <code>[NOME_001]</code>, conteúdo sobre intenção de compra, sem identificadores pessoais.</p>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Dados armazenados no PostgreSQL (na VPS)</h2>
+  <p>A VPS armazena dados pessoais reais (necessário para o sistema funcionar). Esses dados ficam <strong>dentro da sua infraestrutura</strong>, não em serviços de terceiros.</p>
+
+  <h3>Tabela clients</h3>
+  <ul>
+    <li><code>phone</code> — número do WhatsApp (necessário para responder)</li>
+    <li><code>name</code> — nome informado na conversa (opcional)</li>
+    <li><code>status</code> — estado no funil (new, warm, scheduled, converted, lost)</li>
+    <li><code>structured_data</code> — JSON com perfil (intenção, budget, urgência)</li>
+  </ul>
+
+  <h3>Tabela messages</h3>
+  <ul>
+    <li><code>content</code> — texto da mensagem (dado sensível — conversa real)</li>
+    <li><code>direction</code> — inbound/outbound</li>
+    <li><code>created_at</code> — timestamp</li>
+  </ul>
+
+  <div class="callout">
+    <div class="callout-label">retenção de dados</div>
+    <p>A LGPD exige que dados pessoais sejam mantidos apenas pelo tempo necessário para a finalidade. Recomendação: implementar rotina de purge para leads com status "lost" com mais de 180 dias. Script de exemplo na seção 05.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">04</span> Base legal e obrigações operacionais</h2>
+
+  <h3>Base legal para tratamento (Art. 7º LGPD)</h3>
+  <p>O tratamento se enquadra em <strong>legítimo interesse</strong> (Art. 7º, IX) — o lead entrou em contato manifestando interesse em compra. Recomenda-se também incluir informação sobre o tratamento no anúncio que gerou o contato.</p>
+
+  <h3>O que você precisa fazer operacionalmente</h3>
+  <ol>
+    <li><strong>Aviso de atendimento automático:</strong> na primeira mensagem, o agente deve informar que é um assistente virtual. Isso já está no persona prompt.</li>
+    <li><strong>Política de privacidade:</strong> criar uma página simples explicando que dados de conversa são armazenados e para qual finalidade. Incluir link na bio do WhatsApp.</li>
+    <li><strong>Atender pedidos de exclusão:</strong> se um lead pedir para apagar seus dados, você deve conseguir executar o DELETE. Ver script abaixo.</li>
+    <li><strong>Restringir acesso ao dashboard:</strong> apenas corretores autorizados. O sistema já usa HTTP Basic Auth.</li>
+    <li><strong>Backup criptografado:</strong> o script de backup no deploy produção usa gzip. Para conformidade mais estrita, adicionar GPG.</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">05</span> Scripts de compliance</h2>
+
+  <h3>Deletar dados de um lead (direito ao esquecimento)</h3>
+  <pre data-lang="sql"><code>-- Executar quando lead solicitar exclusão dos dados
+-- Substitua o número pelo telefone real
+
+BEGIN;
+
+-- Buscar o client_id
+SELECT id, phone, name, status, created_at
+FROM clients WHERE phone = '5511999998888';
+
+-- Se confirmar que é o correto, deletar (cascade deleta mensagens e conversas)
+DELETE FROM clients WHERE phone = '5511999998888';
+
+COMMIT;
+
+-- Verificar que não restou nada
+SELECT COUNT(*) FROM clients WHERE phone = '5511999998888';
+</code></pre>
+
+  <h3>Purge automático de leads inativos (180 dias)</h3>
+  <pre data-lang="python"><code>"""
+scripts/purge_old_leads.py
+Executa uma vez por mês via cron.
+Deleta leads com status 'lost' e último contato > 180 dias.
+"""
+import asyncio
+from datetime import datetime, timedelta
+from sqlalchemy import delete, select
+from app.database import get_session
+from app.models import Client
+
+RETENTION_DAYS = 180
+
+
+async def purge():
+    cutoff = datetime.utcnow() - timedelta(days=RETENTION_DAYS)
+
+    async with get_session() as session:
+        # Contar antes de deletar
+        result = await session.execute(
+            select(Client).where(
+                Client.status == "lost",
+                Client.updated_at < cutoff,
+            )
+        )
+        candidates = result.scalars().all()
+        print(f"Leads para purge: {len(candidates)}")
+
+        if not candidates:
+            print("Nada a deletar.")
+            return
+
+        # Deletar (cascade pega messages e conversations)
+        for client in candidates:
+            print(f"  Deletando: {client.phone} (last update: {client.updated_at.date()})")
+            await session.delete(client)
+
+        await session.commit()
+        print(f"Purge concluído: {len(candidates)} leads removidos.")
+
+
+if __name__ == "__main__":
+    asyncio.run(purge())
+</code></pre>
+
+  <h3>Adicionar ao crontab na VPS</h3>
+  <pre data-lang="bash"><code># Editar crontab
+crontab -e
+
+# Adicionar linha: rodar purge todo dia 1 do mês às 4am
+0 4 1 * * cd /home/atendente/app && docker compose -f docker-compose.prod.yml exec -T app python scripts/purge_old_leads.py >> /var/log/purge.log 2>&1
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">06</span> Checklist de compliance antes de ir para produção</h2>
+  <ul>
+    <li>Persona prompt contém aviso de que é assistente virtual na primeira mensagem</li>
+    <li>Página de política de privacidade criada e linkada na bio do WhatsApp</li>
+    <li>Acesso ao dashboard restrito (senha forte, HTTPS obrigatório)</li>
+    <li>VPS com firewall ativo — PostgreSQL e Evolution API não expostos à internet</li>
+    <li>Backup diário funcionando (verificar que arquivo <code>.sql.gz</code> é gerado)</li>
+    <li>Sabe como executar o DELETE de um lead se solicitado</li>
+    <li>Rotina de purge de 180 dias agendada no cron</li>
+    <li>Nenhuma conversa real (com PII) foi commitada no repositório Git</li>
+    <li>Arquivo <code>.env</code> no <code>.gitignore</code></li>
+    <li>Pastas <code>conversas_brutas/</code>, <code>conversas_prontas/</code> no <code>.gitignore</code></li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Setup · Prompt 03</span> · Compliance LGPD · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

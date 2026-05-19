@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memória Persistente do Cliente — Rolling Summary</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.layer-diagram{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:20px 0}
+.layer{background:var(--bg-soft);padding:20px;text-align:center}
+.layer-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);font-weight:700;margin-bottom:8px}
+.layer-name{font-family:'Fraunces',serif;font-size:16px;color:var(--ink);margin-bottom:8px}
+.layer-desc{font-size:12px;color:var(--ink-mute)}
+.layer-size{margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+@media(max-width:680px){.shell{padding:36px 18px 80px}.layer-diagram{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 02-02 · Banco de Dados · ~2 horas</div>
+  <h1>Memória Persistente<br>em <em>3 Camadas</em></h1>
+  <p class="subtitle">Rolling summary + mensagens recentes + dados estruturados. Histórico infinito sem explodir tokens ou custo.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> O problema da memória longa</h2>
+  <p>Lote tem ciclo de 3–7 contatos ao longo de semanas. Um lead que entrou em contato dia 1 pode voltar no dia 15 com uma nova objeção. O agente precisa lembrar:</p>
+  <ul>
+    <li>O que o cliente disse que quer (morar ou investir)</li>
+    <li>Qual objeção levantou antes ("tá longe", "preciso falar com a esposa")</li>
+    <li>O tom dele (ansioso, cauteloso, entusiasmado)</li>
+    <li>Se já foi agendada e cancelada alguma visita</li>
+  </ul>
+  <p>Enviar o histórico completo de 80 mensagens na API em cada chamada é inviável: <strong>~12.000 tokens por chamada × 1000 chamadas/dia = R$150/dia</strong> só de contexto histórico. Insustentável.</p>
+</section>
+
+<section>
+  <h2><span class="n">02</span> A estratégia das 3 camadas</h2>
+  <div class="layer-diagram">
+    <div class="layer">
+      <div class="layer-num">CAMADA 1</div>
+      <div class="layer-name">Rolling Summary</div>
+      <div class="layer-desc">Gerado pelo Claude a cada 10 novas mensagens. Perfil, objeções, interesses, tom emocional.</div>
+      <div class="layer-size">~400–600 tokens</div>
+    </div>
+    <div class="layer">
+      <div class="layer-num">CAMADA 2</div>
+      <div class="layer-name">Últimas 8 Mensagens</div>
+      <div class="layer-desc">Contexto imediato da conversa atual. Nunca nenhuma informação fica sem as mensagens mais recentes.</div>
+      <div class="layer-size">~600–800 tokens</div>
+    </div>
+    <div class="layer">
+      <div class="layer-num">CAMADA 3</div>
+      <div class="layer-name">Dados Estruturados</div>
+      <div class="layer-desc">Status, agendamentos, follow-ups pendentes, source, data do primeiro contato.</div>
+      <div class="layer-size">~100–200 tokens</div>
+    </div>
+  </div>
+  <p><strong>Total por chamada: ~1.100–1.600 tokens de contexto do cliente</strong> — contra 12.000+ de histórico bruto. Redução de 8–10× sem perder informação relevante.</p>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Código completo — app/services/memory.py</h2>
+
+  <pre data-lang="python"><code>"""
+app/services/memory.py
+Gerenciamento de memória persistente do cliente em 3 camadas.
+"""
+from __future__ import annotations
+import json
+import logging
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.client import Client
+from app.models.conversation import Conversation
+from app.models.message import Message
+from app.models.summary import ClientSummary
+
+logger = logging.getLogger(__name__)
+
+# Atualizar summary a cada N mensagens novas desde o último update
+SUMMARY_UPDATE_INTERVAL = 10
+# Quantas mensagens brutas enviar sempre (independente do summary)
+RECENT_MESSAGES_COUNT = 8
+# Quantas mensagens usar para gerar um novo summary
+MESSAGES_FOR_SUMMARY = 40
+
+
+async def load_client_context(
+    client_id: UUID,
+    db: AsyncSession
+) -> dict:
+    """
+    Carrega o contexto completo do cliente para montar o prompt.
+    Retorna dict com as 3 camadas prontas para uso.
+    """
+    # Camada 1: rolling summary
+    summary_row = await db.scalar(
+        select(ClientSummary).where(ClientSummary.client_id == client_id)
+    )
+    summary_text = summary_row.summary if summary_row else None
+
+    # Camada 2: últimas N mensagens brutas
+    recent_msgs = await db.scalars(
+        select(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Conversation.client_id == client_id)
+        .order_by(Message.sent_at.desc())
+        .limit(RECENT_MESSAGES_COUNT)
+    )
+    recent_list = list(reversed(list(recent_msgs)))  # cronológico
+
+    # Camada 3: dados estruturados do cliente
+    client = await db.get(Client, client_id)
+    structured = {
+        "status": client.status.value if client else "unknown",
+        "source": client.source or "desconhecido",
+        "first_contact": client.created_at.strftime("%d/%m/%Y") if client else None,
+        "total_messages": summary_row.message_count_at_update if summary_row else 0,
+    }
+
+    return {
+        "summary": summary_text,
+        "recent_messages": [
+            {
+                "direction": m.direction.value,
+                "content": m.content,
+                "sent_at": m.sent_at.strftime("%d/%m %H:%M"),
+            }
+            for m in recent_list
+        ],
+        "structured": structured,
+    }
+
+
+async def format_context_for_prompt(context: dict) -> str:
+    """
+    Formata as 3 camadas em texto para inserção no prompt.
+    """
+    parts: list[str] = []
+
+    # Dados estruturados
+    s = context["structured"]
+    parts.append(
+        f"[DADOS DO LEAD]\n"
+        f"Status atual: {s['status']}\n"
+        f"Origem: {s['source']}\n"
+        f"Primeiro contato: {s.get('first_contact', 'desconhecido')}"
+    )
+
+    # Rolling summary
+    if context["summary"]:
+        parts.append(f"[HISTÓRICO RESUMIDO]\n{context['summary']}")
+    else:
+        parts.append("[HISTÓRICO RESUMIDO]\nPrimeiro contato — sem histórico anterior.")
+
+    # Mensagens recentes
+    if context["recent_messages"]:
+        msgs_text = "\n".join(
+            f"{'Lead' if m['direction'] == 'inbound' else 'Atendente'} [{m['sent_at']}]: {m['content']}"
+            for m in context["recent_messages"]
+        )
+        parts.append(f"[ÚLTIMAS MENSAGENS]\n{msgs_text}")
+
+    return "\n\n".join(parts)
+
+
+async def maybe_update_summary(
+    client_id: UUID,
+    db: AsyncSession,
+    claude_client,  # ClaudeClient — evitar import circular
+) -> None:
+    """
+    Verifica se atingiu o intervalo de atualização.
+    Se sim, gera novo rolling summary via Claude.
+    Não bloqueia o pipeline principal — chamado em background task.
+    """
+    # Contar mensagens totais do cliente
+    total_msgs = await db.scalar(
+        select(func.count(Message.id))
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Conversation.client_id == client_id)
+    )
+
+    # Checar quando foi o último summary
+    summary_row = await db.scalar(
+        select(ClientSummary).where(ClientSummary.client_id == client_id)
+    )
+    last_count = summary_row.message_count_at_update if summary_row else 0
+
+    if (total_msgs - last_count) < SUMMARY_UPDATE_INTERVAL:
+        return  # ainda não é hora
+
+    logger.info(f"Atualizando summary para cliente {client_id} ({total_msgs} msgs totais)")
+
+    # Buscar mensagens para o summary
+    msgs = await db.scalars(
+        select(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Conversation.client_id == client_id)
+        .order_by(Message.sent_at.desc())
+        .limit(MESSAGES_FOR_SUMMARY)
+    )
+    msgs_list = list(reversed(list(msgs)))
+
+    conversation_text = "\n".join(
+        f"{'Lead' if m.direction.value == 'inbound' else 'Atendente'}: {m.content}"
+        for m in msgs_list
+    )
+
+    # Gerar summary via Claude
+    new_summary = await _generate_summary_with_claude(
+        conversation_text, claude_client
+    )
+
+    # Salvar no banco
+    if summary_row:
+        summary_row.summary = new_summary
+        summary_row.message_count_at_update = total_msgs
+        summary_row.last_updated_at = datetime.utcnow()
+    else:
+        db.add(ClientSummary(
+            client_id=client_id,
+            summary=new_summary,
+            message_count_at_update=total_msgs,
+            last_updated_at=datetime.utcnow(),
+        ))
+
+    await db.commit()
+    logger.info(f"Summary atualizado para cliente {client_id}")
+
+
+async def _generate_summary_with_claude(
+    conversation_text: str,
+    claude_client,
+) -> str:
+    """
+    Prompt específico para gerar rolling summary.
+    Retorna JSON estruturado convertido para texto.
+    """
+    prompt = f"""Analise esta conversa de vendas de loteamento e extraia um resumo estruturado do lead.
+
+CONVERSA:
+{conversation_text}
+
+Responda APENAS com JSON válido neste formato exato:
+{{
+  "perfil": "2-3 frases: quem é o lead, para que quer o lote (morar/investir), orçamento se mencionado",
+  "objecoes": ["objeção 1 que levantou", "objeção 2 se houver"],
+  "interesses": ["o que pareceu interessar mais", "segundo ponto de interesse se houver"],
+  "tom_emocional": "uma palavra: ansioso / cauteloso / entusiasmado / desconfiado / neutro",
+  "proximo_passo": "o que faz mais sentido tentar na próxima mensagem",
+  "ja_visitou": false
+}}"""
+
+    response = await claude_client.simple_call(prompt, model="claude-haiku-4-5-20251001")
+
+    try:
+        data = json.loads(response)
+        # Converter para texto legível para o prompt
+        objecoes_txt = ", ".join(data.get("objecoes", [])) or "nenhuma levantada ainda"
+        interesses_txt = ", ".join(data.get("interesses", [])) or "não identificado"
+        return (
+            f"Perfil: {data.get('perfil', '')}\n"
+            f"Objeções levantadas: {objecoes_txt}\n"
+            f"Interesses: {interesses_txt}\n"
+            f"Tom emocional: {data.get('tom_emocional', 'neutro')}\n"
+            f"Próximo passo sugerido: {data.get('proximo_passo', '')}\n"
+            f"Já visitou plantão: {'sim' if data.get('ja_visitou') else 'não'}"
+        )
+    except (json.JSONDecodeError, KeyError) as e:
+        logger.warning(f"Erro ao parsear summary JSON: {e}. Usando texto bruto.")
+        return response  # fallback: usar texto direto
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">04</span> Como o contexto entra no prompt final</h2>
+  <pre data-lang="prompt example"><code># Exemplo do que chega ao Claude em cada chamada
+
+[DADOS DO LEAD]
+Status atual: warm
+Origem: anuncio-facebook
+Primeiro contato: 03/05/2026
+
+[HISTÓRICO RESUMIDO]
+Perfil: Lead de 38 anos, quer comprar lote para construir casa própria nos próximos 2 anos.
+Mencionou orçamento de até R$120k. Tem família com filhos pequenos.
+Objeções levantadas: localização ("fica longe do trabalho"), preço ("tô vendo coisa mais barata")
+Interesses: infraestrutura completa, segurança do condomínio, valorização da região
+Tom emocional: cauteloso
+Próximo passo sugerido: reforçar o argumento de valorização com dados concretos e propor visita
+Já visitou plantão: não
+
+[ÚLTIMAS MENSAGENS]
+Lead [12/05 09:14]: Bom dia, você pode me mandar o mapa do loteamento?
+Atendente [12/05 09:15]: Bom dia! Claro, vou te mandar agora. [...]
+Lead [12/05 09:18]: Realmente parece bonito, mas tô em dúvida ainda
+Atendente [12/05 09:19]: Entendo! Essa dúvida é normal, [...]
+Lead [14/05 16:42]: oi, voltei a pensar nisso aqui</code></pre>
+
+  <div class="callout">
+    <div class="callout-label">custo por chamada com este contexto</div>
+    <p>Camada 1 (~500 tokens) + Camada 2 (~700 tokens) + Camada 3 (~150 tokens) = ~1.350 tokens de contexto do cliente. Somados ao persona + XML library (em cache), o custo real por mensagem fica em torno de <strong>R$0,003–0,008</strong> dependendo do modelo.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">05</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li>Tabela <code>client_summaries</code> criada no banco (ver schema_completo.html)</li>
+    <li>Função <code>load_client_context</code> retorna dict com as 3 chaves sem erro</li>
+    <li>Após 10 mensagens trocadas com um lead de teste, <code>maybe_update_summary</code> gera e salva um summary</li>
+    <li>O summary gerado contém as 6 chaves esperadas (perfil, objeções, interesses, tom, próximo passo, já visitou)</li>
+    <li>Segunda chamada após summary não regenera (ainda não atingiu o intervalo)</li>
+    <li>Contexto formatado tem menos de 2.000 tokens para clientes com histórico longo</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Banco de Dados · Prompt 02</span> · Memória em 3 Camadas · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

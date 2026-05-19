@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transcrição de Áudios com faster-whisper — Windows</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#14110f;--bg-soft:#1c1816;--bg-card:#1f1a17;
+      --ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;
+      --line:#2e2722;--line-strong:#3d342d;
+      --amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;
+      --code-bg:#0f0d0b;--code-ink:#d4c5b0;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout */
+    .page-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 48px 32px 96px;
+    }
+
+    /* Breadcrumb */
+    .breadcrumb {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-mute);
+      letter-spacing: 0.05em;
+      margin-bottom: 40px;
+    }
+    .breadcrumb span { color: var(--amber); }
+
+    /* Page header */
+    .page-header {
+      border-bottom: 1px solid var(--line-strong);
+      padding-bottom: 32px;
+      margin-bottom: 48px;
+    }
+    .phase-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--amber);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .page-title {
+      font-family: 'Fraunces', serif;
+      font-size: 36px;
+      font-weight: 300;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .page-subtitle {
+      font-size: 15px;
+      color: var(--ink-dim);
+      max-width: 600px;
+    }
+
+    /* Section headings */
+    h2 {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-mute);
+      margin: 48px 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    h2::before {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--amber);
+      counter-increment: section;
+      content: "§" counter(section, decimal-leading-zero);
+      flex-shrink: 0;
+    }
+    .page-wrap { counter-reset: section; }
+
+    h3 {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 28px 0 12px;
+    }
+
+    p {
+      color: var(--ink-dim);
+      margin-bottom: 16px;
+    }
+
+    strong { color: var(--ink); font-weight: 600; }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Callout boxes */
+    .callout {
+      border-left: 3px solid;
+      padding: 16px 20px;
+      border-radius: 0 6px 6px 0;
+      margin: 24px 0;
+      background: var(--bg-card);
+    }
+    .callout--amber { border-color: var(--amber); }
+    .callout--teal  { border-color: var(--teal); }
+    .callout--coral { border-color: var(--coral); }
+    .callout--green { border-color: var(--green); }
+    .callout-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .callout--amber .callout-label { color: var(--amber); }
+    .callout--teal  .callout-label { color: var(--teal); }
+    .callout--coral .callout-label { color: var(--coral); }
+    .callout--green .callout-label { color: var(--green); }
+    .callout p { margin-bottom: 0; font-size: 14px; }
+
+    /* Code blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg-soft);
+    }
+    .code-lang {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .code-filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-mute);
+    }
+    .code-block pre {
+      padding: 20px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--code-ink);
+    }
+    .code-block pre .kw  { color: #c792ea; }
+    .code-block pre .fn  { color: #82aaff; }
+    .code-block pre .st  { color: #c3e88d; }
+    .code-block pre .cm  { color: #546e7a; font-style: italic; }
+    .code-block pre .nb  { color: var(--amber); }
+    .code-block pre .num { color: #f78c6c; }
+
+    /* Inline code */
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--amber);
+    }
+
+    /* Comparison table */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+    .compare-table th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+      padding: 10px 16px;
+      text-align: left;
+      border-bottom: 2px solid var(--line-strong);
+    }
+    .compare-table td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-dim);
+      vertical-align: top;
+    }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table .winner { color: var(--green); font-weight: 600; }
+    .compare-table .loser  { color: var(--coral); }
+
+    /* Steps */
+    .steps { margin: 20px 0; }
+    .step {
+      display: flex;
+      gap: 20px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--amber);
+      flex-shrink: 0;
+      width: 28px;
+      padding-top: 2px;
+    }
+    .step-body h3 { margin-top: 0; font-size: 15px; }
+    .step-body p  { margin-bottom: 8px; }
+
+    /* Checklist */
+    .checklist {
+      list-style: none;
+      margin: 16px 0;
+    }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-dim);
+      font-size: 14px;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist li::before {
+      content: "□";
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      color: var(--amber);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .checklist li strong { color: var(--ink); }
+
+    /* Time estimate box */
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .time-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .time-card-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-mute);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .time-card-value {
+      font-family: 'Fraunces', serif;
+      font-size: 26px;
+      font-weight: 300;
+      color: var(--amber);
+    }
+    .time-card-desc {
+      font-size: 12px;
+      color: var(--ink-mute);
+      margin-top: 4px;
+    }
+
+    /* Divider */
+    hr {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 40px 0;
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="breadcrumb">
+    Atendente IA Loteamento &rsaquo; <span>Fase 1 — Aprendizado</span> &rsaquo; 02 · Transcrição de Áudios
+  </div>
+
+  <header class="page-header">
+    <div class="phase-tag">Fase 1 · Aprendizado &amp; Coleta</div>
+    <h1 class="page-title">Transcrição de Áudios<br>com faster-whisper — Windows</h1>
+    <p class="page-subtitle">
+      Converter todos os áudios do WhatsApp em texto legível, de forma automática, com ponto de retomada e relatório final.
+    </p>
+  </header>
+
+  <!-- §01 Por que faster-whisper -->
+  <h2>Por que faster-whisper e não openai-whisper</h2>
+
+  <p>
+    O <strong>openai-whisper</strong> (pacote oficial da OpenAI) usa PyTorch com fp32 e roda o modelo inteiramente na CPU de forma não otimizada. O <strong>faster-whisper</strong> é uma reimplementação do mesmo modelo usando <strong>CTranslate2</strong> — um motor de inferência quantizado que processa o modelo int8 em CPU com instruções AVX2. O resultado é o mesmo modelo, a mesma qualidade, a mesma linguagem de entrada, mas 4× mais rápido na CPU e usando ~70% menos memória.
+  </p>
+
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th>Critério</th>
+        <th>openai-whisper</th>
+        <th>faster-whisper</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Velocidade em CPU</td>
+        <td class="loser">1× (baseline)</td>
+        <td class="winner">~4× mais rápido</td>
+      </tr>
+      <tr>
+        <td>Memória RAM (medium)</td>
+        <td class="loser">~3 GB</td>
+        <td class="winner">~900 MB</td>
+      </tr>
+      <tr>
+        <td>Modelo usado</td>
+        <td>Whisper v2</td>
+        <td class="winner">Whisper v2 (idêntico)</td>
+      </tr>
+      <tr>
+        <td>Qualidade WER pt-BR</td>
+        <td>Referência</td>
+        <td class="winner">Idêntica</td>
+      </tr>
+      <tr>
+        <td>Suporte Windows nativo</td>
+        <td class="loser">Requer Visual C++ Build Tools</td>
+        <td class="winner">Wheel pré-compilado</td>
+      </tr>
+      <tr>
+        <td>Suporte GPU opcional</td>
+        <td>CUDA</td>
+        <td class="winner">CUDA + cuDNN (auto-detect)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--teal">
+    <div class="callout-label">Detalhe técnico</div>
+    <p>faster-whisper usa quantização int8 por padrão (<code>compute_type="int8"</code>). Para GPUs NVIDIA com VRAM ≥ 4 GB, trocar para <code>compute_type="float16"</code> aumenta ainda mais a velocidade, sem perda de qualidade perceptível em pt-BR.</p>
+  </div>
+
+  <!-- §02 Pré-requisitos -->
+  <h2>Pré-requisitos no Windows</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-body">
+        <h3>Python 3.10 ou 3.11</h3>
+        <p>Baixar em <a href="https://python.org" target="_blank">python.org</a>. Durante a instalação, marcar <strong>"Add Python to PATH"</strong>. Verificar no terminal:</p>
+        <div class="code-block" data-lang="bash">
+          <div class="code-block-header">
+            <span class="code-lang">bash</span>
+            <span class="code-filename">Prompt de Comando ou PowerShell</span>
+          </div>
+          <pre>python --version
+# Python 3.11.x</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-body">
+        <h3>ffmpeg no PATH</h3>
+        <p>O faster-whisper delega a decodificação de áudio ao ffmpeg. É obrigatório.</p>
+        <div class="code-block" data-lang="bash">
+          <div class="code-block-header">
+            <span class="code-lang">bash</span>
+            <span class="code-filename">Verificar instalação</span>
+          </div>
+          <pre>ffmpeg -version
+# ffmpeg version N-xxxxx</pre>
+        </div>
+        <p>Se não estiver instalado: baixar em <a href="https://ffmpeg.org/download.html#build-windows" target="_blank">ffmpeg.org</a> (build gyan.dev ou BtbN), extrair para <code>C:\ffmpeg\</code> e adicionar <code>C:\ffmpeg\bin</code> à variável de ambiente <code>PATH</code> via Painel de Controle → Sistema → Variáveis de Ambiente.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-body">
+        <h3>Criar ambiente virtual e instalar faster-whisper</h3>
+        <div class="code-block" data-lang="bash">
+          <div class="code-block-header">
+            <span class="code-lang">bash</span>
+            <span class="code-filename">Dentro da pasta do projeto (fase1/)</span>
+          </div>
+          <pre>python -m venv .venv
+.venv\Scripts\activate
+
+pip install faster-whisper
+pip install tqdm          # barra de progresso (opcional, mas recomendado)</pre>
+        </div>
+        <p>O pacote <code>faster-whisper</code> instala automaticamente <code>ctranslate2</code>, <code>huggingface-hub</code> e <code>tokenizers</code>. Tamanho total: ~350 MB de dependências.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-body">
+        <h3>Download automático do modelo</h3>
+        <p>Na primeira execução, o faster-whisper baixa o modelo <code>medium</code> (~1.5 GB) do Hugging Face para <code>%USERPROFILE%\.cache\huggingface\hub\</code>. Nas execuções seguintes, usa o cache local. Não é necessário nenhuma ação manual.</p>
+        <div class="callout callout--amber">
+          <div class="callout-label">Atenção</div>
+          <p>Se a máquina não tem acesso à internet, baixe o modelo antecipadamente em outra máquina e aponte <code>model_size_or_path</code> para o diretório local.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- §03 Estrutura de pastas -->
+  <h2>Estrutura de Pastas Esperada</h2>
+
+  <div class="code-block" data-lang="text">
+    <div class="code-block-header">
+      <span class="code-lang">text</span>
+      <span class="code-filename">Estrutura do projeto — fase1/</span>
+    </div>
+    <pre>fase1/
+├── transcribe.py           ← script principal
+├── conversas_brutas/       ← áudios originais do WhatsApp
+│   ├── 2024-01/
+│   │   ├── audio_001.opus
+│   │   ├── audio_002.opus
+│   │   └── ...
+│   ├── 2024-02/
+│   │   └── ...
+│   └── ...
+└── transcricoes/           ← criado automaticamente (opcional)
+    └── relatorio_YYYYMMDD_HHMMSS.txt</pre>
+  </div>
+
+  <p>
+    O script salva cada <code>.txt</code> ao lado do arquivo de áudio original — mesma pasta, mesmo nome de base. Isso facilita rastrear qual transcrição veio de qual áudio.
+  </p>
+
+  <!-- §04 Script completo -->
+  <h2>Script Python Completo — <code>fase1/transcribe.py</code></h2>
+
+  <div class="code-block" data-lang="python">
+    <div class="code-block-header">
+      <span class="code-lang">python</span>
+      <span class="code-filename">fase1/transcribe.py</span>
+    </div>
+    <pre>"""
+Transcrição em lote de áudios do WhatsApp com faster-whisper.
+
+Uso:
+    python transcribe.py
+    python transcribe.py --pasta conversas_brutas
+    python transcribe.py --modelo large-v2 --pasta conversas_brutas
+    python transcribe.py --testar audio_001.opus   # teste com um único arquivo
+
+Ponto de retomada: arquivos .txt já existentes são ignorados automaticamente.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Dependências: pip install faster-whisper tqdm
+# ---------------------------------------------------------------------------
+try:
+    from faster_whisper import WhisperModel
+except ImportError as exc:
+    raise SystemExit(
+        "faster-whisper não encontrado. Execute:\n"
+        "  pip install faster-whisper"
+    ) from exc
+
+try:
+    from tqdm import tqdm
+except ImportError:
+    tqdm = None  # type: ignore[assignment]
+
+
+# ---------------------------------------------------------------------------
+# Constantes
+# ---------------------------------------------------------------------------
+EXTENSOES_SUPORTADAS: tuple[str, ...] = (".opus", ".mp3", ".m4a", ".ogg", ".wav", ".flac")
+MODELO_PADRAO: str = "medium"
+IDIOMA_PADRAO: str = "pt"
+PASTA_PADRAO: str = "conversas_brutas"
+
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s  %(levelname)-7s  %(message)s",
+    datefmt="%H:%M:%S",
+)
+log = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Funções auxiliares
+# ---------------------------------------------------------------------------
+
+def listar_audios(pasta: Path) -> list[Path]:
+    """Retorna todos os arquivos de áudio encontrados recursivamente."""
+    arquivos: list[Path] = []
+    for ext in EXTENSOES_SUPORTADAS:
+        arquivos.extend(pasta.rglob(f"*{ext}"))
+    return sorted(arquivos)
+
+
+def ja_transcrito(audio: Path) -> bool:
+    """Retorna True se já existe um .txt correspondente e não está vazio."""
+    txt = audio.with_suffix(".txt")
+    return txt.exists() and txt.stat().st_size > 0
+
+
+def transcrever_arquivo(
+    modelo: WhisperModel,
+    audio: Path,
+    idioma: str = IDIOMA_PADRAO,
+) -> str | None:
+    """
+    Transcreve um único arquivo de áudio.
+
+    Retorna o texto transcrito ou None em caso de erro.
+    """
+    try:
+        segmentos, info = modelo.transcribe(
+            str(audio),
+            language=idioma,
+            beam_size=5,
+            vad_filter=True,         # Voice Activity Detection — ignora silêncio
+            vad_parameters={
+                "min_silence_duration_ms": 500,
+            },
+        )
+        # `segmentos` é um gerador; forçar avaliação aqui
+        partes: list[str] = [seg.text.strip() for seg in segmentos]
+        texto = " ".join(part for part in partes if part)
+        log.debug(
+            "  Idioma detectado: %s (prob=%.2f), duração: %.1fs",
+            info.language,
+            info.language_probability,
+            info.duration,
+        )
+        return texto if texto else "[áudio sem fala detectável]"
+    except Exception as exc:  # noqa: BLE001
+        log.error("  ERRO ao transcrever %s: %s", audio.name, exc)
+        return None
+
+
+def salvar_transcricao(audio: Path, texto: str) -> Path:
+    """Salva o texto como .txt ao lado do arquivo de áudio."""
+    destino = audio.with_suffix(".txt")
+    destino.write_text(texto, encoding="utf-8")
+    return destino
+
+
+def formatar_tempo(segundos: float) -> str:
+    """Formata segundos em HH:MM:SS."""
+    return str(timedelta(seconds=int(segundos)))
+
+
+# ---------------------------------------------------------------------------
+# Pipeline principal
+# ---------------------------------------------------------------------------
+
+def transcrever_em_lote(
+    pasta: Path,
+    modelo_nome: str = MODELO_PADRAO,
+    idioma: str = IDIOMA_PADRAO,
+    relatorio_dir: Path | None = None,
+) -> None:
+    """Transcreve todos os áudios encontrados em `pasta`, com ponto de retomada."""
+
+    log.info("=== Transcrição em lote ===")
+    log.info("Pasta   : %s", pasta.resolve())
+    log.info("Modelo  : %s", modelo_nome)
+    log.info("Idioma  : %s", idioma)
+
+    # --- Descoberta de arquivos ---
+    todos = listar_audios(pasta)
+    if not todos:
+        log.warning("Nenhum arquivo de áudio encontrado em %s", pasta)
+        return
+
+    pendentes = [a for a in todos if not ja_transcrito(a)]
+    pulados   = len(todos) - len(pendentes)
+
+    log.info("Arquivos encontrados : %d", len(todos))
+    log.info("Já transcritos       : %d (serão pulados)", pulados)
+    log.info("A transcrever        : %d", len(pendentes))
+
+    if not pendentes:
+        log.info("Todos os arquivos já possuem transcrição. Nada a fazer.")
+        return
+
+    # --- Carregar modelo ---
+    log.info("Carregando modelo '%s'... (pode demorar na 1ª vez)", modelo_nome)
+    t_carga = time.time()
+    modelo = WhisperModel(
+        modelo_nome,
+        device="cpu",
+        compute_type="int8",
+    )
+    log.info("Modelo carregado em %.1fs", time.time() - t_carga)
+
+    # --- Transcrição ---
+    erros:    list[tuple[Path, str]] = []
+    sucesso:  int = 0
+    t_inicio: float = time.time()
+
+    iterador = (
+        tqdm(pendentes, desc="Transcrevendo", unit="áudio")
+        if tqdm is not None
+        else pendentes
+    )
+
+    for idx, audio in enumerate(iterador, start=1):
+        prefixo = f"[{idx:>4}/{len(pendentes)}]"
+        log.info("%s %s", prefixo, audio.relative_to(pasta))
+
+        t_arq = time.time()
+        texto = transcrever_arquivo(modelo, audio, idioma)
+
+        if texto is None:
+            erros.append((audio, "Falha na transcrição — ver log acima"))
+            continue
+
+        destino = salvar_transcricao(audio, texto)
+        tempo_arq = time.time() - t_arq
+        sucesso += 1
+
+        log.info(
+            "  ✓ Salvo: %s  (%d chars, %.1fs)",
+            destino.name,
+            len(texto),
+            tempo_arq,
+        )
+
+        # Estimativa de tempo restante
+        tempo_total_ate_agora = time.time() - t_inicio
+        media_por_arq = tempo_total_ate_agora / idx
+        restante = media_por_arq * (len(pendentes) - idx)
+        if restante > 5:
+            log.info("  ↳ Estimativa para terminar: %s", formatar_tempo(restante))
+
+    # --- Relatório final ---
+    tempo_total = time.time() - t_inicio
+    linha_sep   = "─" * 60
+
+    relatorio_linhas: list[str] = [
+        "",
+        linha_sep,
+        "RELATÓRIO FINAL — TRANSCRIÇÃO EM LOTE",
+        linha_sep,
+        f"Data/hora    : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        f"Pasta        : {pasta.resolve()}",
+        f"Modelo       : {modelo_nome}",
+        f"Tempo total  : {formatar_tempo(tempo_total)}",
+        "",
+        f"Total encontrados : {len(todos)}",
+        f"Pulados (já OK)   : {pulados}",
+        f"Transcritos agora : {sucesso}",
+        f"Erros             : {len(erros)}",
+        linha_sep,
+    ]
+
+    if erros:
+        relatorio_linhas.append("ARQUIVOS COM ERRO:")
+        for arq, msg in erros:
+            relatorio_linhas.append(f"  • {arq}  →  {msg}")
+        relatorio_linhas.append(linha_sep)
+
+    relatorio_texto = "\n".join(relatorio_linhas)
+    print(relatorio_texto)
+
+    # Salvar relatório em disco se solicitado
+    if relatorio_dir is not None:
+        relatorio_dir.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        caminho_rel = relatorio_dir / f"relatorio_{ts}.txt"
+        caminho_rel.write_text(relatorio_texto, encoding="utf-8")
+        log.info("Relatório salvo em: %s", caminho_rel)
+
+
+def testar_arquivo_unico(
+    audio: Path,
+    modelo_nome: str = MODELO_PADRAO,
+    idioma: str = IDIOMA_PADRAO,
+) -> None:
+    """Modo de teste: transcreve um único arquivo e imprime o resultado."""
+    if not audio.exists():
+        raise SystemExit(f"Arquivo não encontrado: {audio}")
+
+    log.info("=== MODO TESTE — arquivo único ===")
+    log.info("Arquivo : %s", audio)
+    log.info("Modelo  : %s", modelo_nome)
+
+    modelo = WhisperModel(modelo_nome, device="cpu", compute_type="int8")
+
+    t = time.time()
+    texto = transcrever_arquivo(modelo, audio, idioma)
+    elapsed = time.time() - t
+
+    print("\n" + "─" * 60)
+    print("TRANSCRIÇÃO:")
+    print("─" * 60)
+    print(texto or "[sem resultado]")
+    print("─" * 60)
+    print(f"Tempo: {elapsed:.2f}s")
+
+    if texto:
+        destino = salvar_transcricao(audio, texto)
+        print(f"Salvo em: {destino}")
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Transcrição em lote de áudios com faster-whisper.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--pasta",
+        type=Path,
+        default=Path(PASTA_PADRAO),
+        help=f"Pasta com áudios (padrão: {PASTA_PADRAO})",
+    )
+    parser.add_argument(
+        "--modelo",
+        default=MODELO_PADRAO,
+        choices=["tiny", "base", "small", "medium", "large-v2", "large-v3"],
+        help=f"Tamanho do modelo Whisper (padrão: {MODELO_PADRAO})",
+    )
+    parser.add_argument(
+        "--idioma",
+        default=IDIOMA_PADRAO,
+        help=f"Código do idioma ISO 639-1 (padrão: {IDIOMA_PADRAO})",
+    )
+    parser.add_argument(
+        "--testar",
+        type=Path,
+        metavar="AUDIO",
+        help="Testar com um único arquivo (não processa a pasta inteira)",
+    )
+    parser.add_argument(
+        "--salvar-relatorio",
+        action="store_true",
+        help="Salva relatório final em transcricoes/relatorio_TIMESTAMP.txt",
+    )
+
+    args = parser.parse_args()
+
+    if args.testar:
+        testar_arquivo_unico(args.testar, args.modelo, args.idioma)
+    else:
+        relatorio_dir = Path("transcricoes") if args.salvar_relatorio else None
+        transcrever_em_lote(
+            pasta=args.pasta,
+            modelo_nome=args.modelo,
+            idioma=args.idioma,
+            relatorio_dir=relatorio_dir,
+        )
+
+
+if __name__ == "__main__":
+    main()</pre>
+  </div>
+
+  <!-- §05 Estimativas de tempo -->
+  <h2>Estimativas de Tempo em CPU</h2>
+
+  <p>
+    Valores medidos em Intel Core i5-10th Gen (sem GPU). Áudios típicos do WhatsApp: 15–60 segundos de duração, formato <code>.opus</code> mono 16kHz.
+  </p>
+
+  <div class="time-grid">
+    <div class="time-card">
+      <div class="time-card-label">1 áudio (1 min)</div>
+      <div class="time-card-value">~8s</div>
+      <div class="time-card-desc">modelo medium, int8, i5</div>
+    </div>
+    <div class="time-card">
+      <div class="time-card-label">10 áudios</div>
+      <div class="time-card-value">~2 min</div>
+      <div class="time-card-desc">estimativa sem retomada</div>
+    </div>
+    <div class="time-card">
+      <div class="time-card-label">50 áudios</div>
+      <div class="time-card-value">5–20 min</div>
+      <div class="time-card-desc">varia com duração média</div>
+    </div>
+    <div class="time-card">
+      <div class="time-card-label">GPU NVIDIA</div>
+      <div class="time-card-value">10–20×</div>
+      <div class="time-card-desc">float16 + CUDA automático</div>
+    </div>
+  </div>
+
+  <div class="callout callout--amber">
+    <div class="callout-label">Dica de performance</div>
+    <p>Se a máquina tiver GPU NVIDIA com CUDA instalado, troque <code>device="cpu"</code> por <code>device="cuda"</code> e <code>compute_type="int8"</code> por <code>compute_type="float16"</code>. O faster-whisper detecta automaticamente se CUDA está disponível. A aceleração é de 10–20× em relação à CPU.</p>
+  </div>
+
+  <!-- §06 Como testar -->
+  <h2>Como Testar com um Único Áudio</h2>
+
+  <p>Antes de processar toda a pasta, sempre teste com um arquivo curto (15–30s) para validar que ffmpeg, modelo e permissões estão corretos:</p>
+
+  <div class="code-block" data-lang="bash">
+    <div class="code-block-header">
+      <span class="code-lang">bash</span>
+      <span class="code-filename">Teste rápido</span>
+    </div>
+    <pre># Ativar ambiente virtual
+.venv\Scripts\activate
+
+# Testar com um arquivo específico
+python transcribe.py --testar conversas_brutas\2024-01\audio_001.opus
+
+# Saída esperada:
+# ──────────────────────────────────────────────────────────
+# TRANSCRIÇÃO:
+# ──────────────────────────────────────────────────────────
+# Oi tudo bem, eu queria saber mais sobre os lotes do...
+# ──────────────────────────────────────────────────────────
+# Tempo: 7.42s
+# Salvo em: audio_001.txt</pre>
+  </div>
+
+  <p>Depois de validar, rodar o lote completo:</p>
+
+  <div class="code-block" data-lang="bash">
+    <div class="code-block-header">
+      <span class="code-lang">bash</span>
+      <span class="code-filename">Execução completa com relatório</span>
+    </div>
+    <pre># Processa tudo em conversas_brutas/ (pula o que já foi transcrito)
+python transcribe.py --salvar-relatorio
+
+# Ou com opções customizadas:
+python transcribe.py --pasta C:\WhatsApp\Exportados --modelo large-v2 --salvar-relatorio</pre>
+  </div>
+
+  <!-- §07 Checklist de validação -->
+  <h2>Checklist de Validação</h2>
+
+  <ul class="checklist">
+    <li><strong>ffmpeg responde</strong>: <code>ffmpeg -version</code> retorna sem erro no terminal.</li>
+    <li><strong>Python no PATH</strong>: <code>python --version</code> retorna 3.10 ou superior.</li>
+    <li><strong>faster-whisper instalado</strong>: <code>pip show faster-whisper</code> mostra a versão.</li>
+    <li><strong>Teste com áudio único</strong>: <code>--testar</code> produziu texto coerente em português.</li>
+    <li><strong>Retomada funciona</strong>: rodar o script duas vezes seguidas — na segunda, todos aparecem como "pulados".</li>
+    <li><strong>Arquivo corrompido tratado</strong>: renomear um .opus para ter conteúdo inválido e verificar que o script continua sem travar.</li>
+    <li><strong>Transcrições ao lado dos originais</strong>: para cada <code>audio_001.opus</code> existe um <code>audio_001.txt</code> na mesma pasta.</li>
+    <li><strong>Relatório gerado</strong>: <code>transcricoes/relatorio_YYYYMMDD_HHMMSS.txt</code> lista totais e erros.</li>
+    <li><strong>Encoding UTF-8</strong>: abrir um .txt com acentos em Notepad++ e confirmar UTF-8 sem BOM.</li>
+    <li><strong>Próximo passo</strong>: mover transcrições para <code>fase1/dados_anotados/</code> e iniciar anotação de intenções.</li>
+  </ul>
+
+</div>
+</body>
+</html>

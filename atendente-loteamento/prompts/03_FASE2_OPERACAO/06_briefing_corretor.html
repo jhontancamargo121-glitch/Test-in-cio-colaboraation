@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Briefing do Corretor e Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 03-06 · Fase 2 · ~3 horas</div>
+  <h1>Briefing do Corretor<br>e <em>Dashboard</em></h1>
+  <p class="subtitle">Geração automática do briefing ao agendar visita + interface web simples para o corretor ver leads, visitas e briefings.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> app/services/briefing.py</h2>
+  <pre data-lang="python"><code>"""
+app/services/briefing.py
+Geração automática de briefing do corretor quando visita é agendada.
+"""
+import logging
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.visit import ScheduledVisit
+from app.services.memory import load_client_context, format_context_for_prompt
+from app.services.whatsapp import WhatsAppClient
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+BRIEFING_PROMPT = """Você é um assistente que prepara o briefing do corretor de imóveis.
+Um lead acabou de agendar uma visita ao plantão de vendas via atendente virtual.
+
+CONTEXTO DO LEAD:
+{context}
+
+Gere um briefing objetivo para o corretor que vai atender esta visita.
+Use este formato exato:
+
+# Briefing — Lead {phone}
+**Visita agendada:** {visit_time}
+
+## Perfil do lead
+[2-3 frases: quem é, para que quer o lote, situação financeira se mencionada]
+
+## O que mais interessou
+[lista de até 3 pontos que geraram mais interesse na conversa]
+
+## Objeções levantadas
+[lista das objeções que apareceram — o corretor precisa estar preparado]
+
+## Tom e abordagem recomendada
+[como o corretor deve se aproximar: direto, cauteloso, entusiasmado, etc.]
+
+## Frases que funcionaram no chat
+[1-2 argumentos que ressoaram bem com este lead específico]
+
+## ⚠️ Atenção
+[qualquer ponto de atenção especial — desconfiança, experiência ruim anterior, urgência, etc.]
+"""
+
+
+async def generate_briefing(
+    client_id: UUID,
+    visit: ScheduledVisit,
+    db: AsyncSession,
+    claude,
+) -> None:
+    """
+    Gera briefing do corretor e salva na visita.
+    Notifica o corretor via WhatsApp se configurado.
+    """
+    from app.models.client import Client
+    client = await db.get(Client, client_id)
+    if not client:
+        return
+
+    context = await load_client_context(client_id, db)
+    context_text = await format_context_for_prompt(context)
+
+    prompt = BRIEFING_PROMPT.format(
+        context=context_text,
+        phone=client.phone,
+        visit_time=visit.visit_time or "horário a confirmar",
+    )
+
+    try:
+        briefing_text = await claude.simple_call(
+            prompt=prompt,
+            model="claude-sonnet-4-6",
+            max_tokens=800,
+        )
+
+        visit.briefing = briefing_text
+        visit.broker_notified = False
+        await db.commit()
+
+        logger.info(f"Briefing gerado para visita {visit.id}")
+
+        # Notificar corretor via WhatsApp se número configurado
+        broker_phone = getattr(settings, "BROKER_WHATSAPP", None)
+        if broker_phone:
+            whatsapp = WhatsAppClient()
+            notification = (
+                f"🏡 Nova visita agendada!\n\n"
+                f"Lead: {client.phone}\n"
+                f"Horário: {visit.visit_time or 'a confirmar'}\n\n"
+                f"Acesse o dashboard para ver o briefing completo:\n"
+                f"https://{getattr(settings, 'DOMAIN', 'seudominio.com.br')}/dashboard"
+            )
+            await whatsapp.send_message(phone=broker_phone, text=notification)
+            visit.broker_notified = True
+            await db.commit()
+
+    except Exception as e:
+        logger.error(f"Erro ao gerar briefing: {e}")
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">02</span> app/routers/dashboard.py</h2>
+  <pre data-lang="python"><code>"""
+app/routers/dashboard.py
+Interface simples para o corretor ver leads, visitas e briefings.
+Autenticação HTTP Basic — simples e suficiente para 1-2 corretores.
+"""
+import secrets
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import HTMLResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from sqlalchemy import select, desc
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.database import get_db
+from app.models.client import Client, ClientStatus
+from app.models.visit import ScheduledVisit, VisitStatus
+
+router = APIRouter()
+security = HTTPBasic()
+
+
+def verify_credentials(credentials: Annotated[HTTPBasicCredentials, Depends(security)]):
+    correct_user = secrets.compare_digest(credentials.username, settings.DASHBOARD_USER)
+    correct_pass = secrets.compare_digest(credentials.password, settings.DASHBOARD_PASSWORD)
+    if not (correct_user and correct_pass):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credenciais inválidas",
+            headers={"WWW-Authenticate": "Basic"},
+        )
+    return credentials.username
+
+
+@router.get("/", response_class=HTMLResponse)
+async def dashboard_home(
+    _: Annotated[str, Depends(verify_credentials)],
+    db: AsyncSession = Depends(get_db),
+):
+    """Página principal: visitas agendadas hoje e leads quentes."""
+    visits = list(await db.scalars(
+        select(ScheduledVisit)
+        .where(ScheduledVisit.status == VisitStatus.pending)
+        .order_by(ScheduledVisit.created_at.desc())
+        .limit(20)
+    ))
+
+    warm_leads = list(await db.scalars(
+        select(Client)
+        .where(Client.status.in_([ClientStatus.warm, ClientStatus.scheduled]))
+        .order_by(Client.updated_at.desc())
+        .limit(30)
+    ))
+
+    visits_html = "".join(
+        f"""<tr>
+          <td>{v.visit_time or 'a confirmar'}</td>
+          <td>{v.client_id}</td>
+          <td><a href="/dashboard/visita/{v.id}">Ver briefing</a></td>
+          <td>{'✅' if v.broker_notified else '⏳'}</td>
+        </tr>"""
+        for v in visits
+    )
+
+    leads_html = "".join(
+        f"""<tr>
+          <td>{c.phone}</td>
+          <td>{c.status.value}</td>
+          <td>{c.source or '-'}</td>
+          <td>{c.updated_at.strftime('%d/%m %H:%M') if c.updated_at else '-'}</td>
+        </tr>"""
+        for c in warm_leads
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Corretor</title>
+<style>
+  body{{background:#14110f;color:#f4ede3;font-family:system-ui,sans-serif;padding:24px;}}
+  h1{{color:#e8a04a;margin-bottom:8px;}}
+  h2{{color:#e8a04a;margin:32px 0 12px;font-size:18px;}}
+  table{{width:100%;border-collapse:collapse;font-size:14px;}}
+  th{{background:#1c1816;color:#877a6a;text-align:left;padding:10px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;}}
+  td{{padding:10px 12px;border-bottom:1px solid #2e2722;color:#c4b8a8;}}
+  a{{color:#5fa896;}}
+  .badge{{display:inline-block;padding:2px 8px;border-radius:2px;font-size:11px;font-weight:600;}}
+  .warm{{background:rgba(232,160,74,.15);color:#e8a04a;}}
+  .scheduled{{background:rgba(106,191,123,.15);color:#6abf7b;}}
+</style>
+</head>
+<body>
+<h1>Dashboard — Atendente IA</h1>
+<p style="color:#877a6a;font-size:13px;">Visitas pendentes e leads quentes</p>
+
+<h2>🗓 Visitas Agendadas</h2>
+<table>
+  <thead><tr><th>Horário</th><th>Lead</th><th>Briefing</th><th>Corretor notificado</th></tr></thead>
+  <tbody>{visits_html or '<tr><td colspan="4" style="color:#877a6a">Nenhuma visita agendada</td></tr>'}</tbody>
+</table>
+
+<h2>🔥 Leads Quentes</h2>
+<table>
+  <thead><tr><th>Telefone</th><th>Status</th><th>Origem</th><th>Última atividade</th></tr></thead>
+  <tbody>{leads_html or '<tr><td colspan="4" style="color:#877a6a">Nenhum lead quente</td></tr>'}</tbody>
+</table>
+</body></html>"""
+
+
+@router.get("/visita/{visit_id}", response_class=HTMLResponse)
+async def dashboard_visit(
+    visit_id: str,
+    _: Annotated[str, Depends(verify_credentials)],
+    db: AsyncSession = Depends(get_db),
+):
+    """Página de detalhe da visita com briefing completo."""
+    from uuid import UUID
+    try:
+        uid = UUID(visit_id)
+    except ValueError:
+        raise HTTPException(status_code=400)
+
+    visit = await db.get(ScheduledVisit, uid)
+    if not visit:
+        raise HTTPException(status_code=404)
+
+    client = await db.get(Client, visit.client_id)
+    briefing_html = (visit.briefing or "Briefing não gerado ainda.").replace("\n", "<br>")
+
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Briefing — {client.phone if client else 'Lead'}</title>
+<style>
+  body{{background:#14110f;color:#f4ede3;font-family:system-ui,sans-serif;padding:24px;max-width:700px;margin:0 auto;}}
+  h1{{color:#e8a04a;}}
+  .briefing{{background:#1c1816;border-left:3px solid #e8a04a;padding:24px;margin:24px 0;line-height:1.8;font-size:14px;color:#c4b8a8;}}
+  a{{color:#5fa896;}}
+  strong{{color:#f4ede3;}}
+</style>
+</head>
+<body>
+<p><a href="/dashboard">← Voltar</a></p>
+<h1>Briefing do Lead</h1>
+<p><strong>Telefone:</strong> {client.phone if client else '?'}</p>
+<p><strong>Visita:</strong> {visit.visit_time or 'horário a confirmar'}</p>
+<p><strong>Status:</strong> {visit.status.value}</p>
+<div class="briefing">{briefing_html}</div>
+</body></html>"""
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li>Simular agendamento no pipeline → briefing gerado e salvo em <code>scheduled_visits.briefing</code></li>
+    <li>Dashboard acessível em <code>https://seudominio.com.br/dashboard</code> com login correto</li>
+    <li>Credenciais erradas retornam 401</li>
+    <li>Visita aparece na lista do dashboard</li>
+    <li>Página de detalhe exibe briefing completo</li>
+    <li>Se <code>BROKER_WHATSAPP</code> configurado, corretor recebe notificação no WhatsApp</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 2 · Prompt 06</span> · Briefing e Dashboard · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

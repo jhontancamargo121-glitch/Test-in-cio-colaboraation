@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deploy em VPS — Atendente IA Loteamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#14110f;--bg-soft:#1c1816;--bg-card:#1f1a17;
+  --ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;
+  --line:#2e2722;--line-strong:#3d342d;
+  --amber:#e8a04a;--amber-soft:#c98735;--coral:#d9614e;
+  --teal:#5fa896;--plum:#9a6b8a;--green:#6abf7b;
+  --code-bg:#0f0d0b;--code-ink:#d4c5b0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.5;mix-blend-mode:overlay}
+.shell{max-width:920px;margin:0 auto;padding:56px 40px 100px;position:relative;z-index:2}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:48px 0 40px;margin-bottom:56px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:16px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-.02em;margin-bottom:16px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:560px}
+section{margin-bottom:72px;scroll-margin-top:32px}
+h2{font-family:'Fraunces',serif;font-size:clamp(22px,3vw,30px);font-weight:500;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:28px;display:flex;align-items:baseline;gap:16px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:16px;font-weight:700;color:var(--ink);margin:32px 0 12px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:16px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:16px;max-width:72ch;font-size:14px}
+p strong{color:var(--ink)}
+ul,ol{margin-bottom:20px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:24px;margin-bottom:8px;color:var(--ink-dim);font-size:13.5px;max-width:70ch}
+ul li::before{content:'';position:absolute;left:4px;top:12px;width:10px;height:1px;background:var(--amber)}
+ol{counter-reset:ol}
+ol li{position:relative;padding-left:32px;margin-bottom:10px;color:var(--ink-dim);counter-increment:ol;font-size:13.5px;max-width:70ch}
+ol li::before{content:counter(ol,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);font-weight:500}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:22px 24px;margin:16px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:12px;font-family:'Bricolage Grotesque',sans-serif;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute)}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{background:linear-gradient(135deg,rgba(232,160,74,.06),rgba(232,160,74,.02));border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 24px;margin:20px 0}
+.callout.warn{border-left-color:var(--coral);background:rgba(217,97,78,.05)}
+.callout.ok{border-left-color:var(--green);background:rgba(106,191,123,.05)}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.callout-label.amber{color:var(--amber)}
+.callout-label.warn{color:var(--coral)}
+.callout-label.ok{color:var(--green)}
+.callout p:last-child{margin-bottom:0}
+.steps{display:flex;flex-direction:column;gap:0;margin:20px 0}
+.step{display:grid;grid-template-columns:56px 1fr;border:1px solid var(--line);border-bottom:none}
+.step:last-child{border-bottom:1px solid var(--line)}
+.step:hover{border-color:var(--amber);z-index:1}
+.step-num{background:var(--bg-soft);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--amber);font-weight:700;border-right:1px solid var(--line)}
+.step-body{padding:18px 22px}
+.step-body h4{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.step-body p{margin-bottom:0;font-size:13px}
+.table-wrap{overflow-x:auto;margin:20px 0;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--bg-soft);font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--ink-mute);padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;font-weight:700}
+td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink-dim);vertical-align:top}
+td:first-child{font-family:'JetBrains Mono',monospace;color:var(--amber);font-size:11px;white-space:nowrap}
+td:nth-child(2){color:var(--ink);font-weight:600}
+tr:last-child td{border-bottom:none}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:6px;margin:16px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;font-size:14px;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:32px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+@media(max-width:680px){.shell{padding:36px 18px 80px}.step{grid-template-columns:1fr}.step-num{padding:12px;border-right:none;border-bottom:1px solid var(--line);justify-content:flex-start;font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 06-02 · Provisioning · ~1 dia</div>
+  <h1>Deploy em <em>VPS</em><br>Ubuntu 22.04 LTS</h1>
+  <p class="subtitle">Stack completo em Docker Compose: FastAPI + PostgreSQL + Evolution API + Nginx + SSL automático. Do zero ao ar em um dia.</p>
+</header>
+
+<!-- PRÉ-REQUISITOS -->
+<section id="prereq">
+  <h2><span class="n">01</span> Pré-requisitos</h2>
+
+  <h3>VPS recomendado</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Spec</th><th>Mínimo</th><th>Recomendado</th><th>Motivo</th></tr></thead>
+      <tbody>
+        <tr><td>CPU</td><td>1 vCPU</td><td>2 vCPU</td><td>FastAPI + PostgreSQL + Evolution API simultâneos</td></tr>
+        <tr><td>RAM</td><td>2 GB</td><td>4 GB</td><td>Evolution API consome ~500 MB sozinho</td></tr>
+        <tr><td>Disco</td><td>20 GB SSD</td><td>40 GB SSD</td><td>Logs, banco, ChromaDB, backups</td></tr>
+        <tr><td>OS</td><td colspan="2">Ubuntu 22.04 LTS</td><td>LTS = suporte até 2027</td></tr>
+        <tr><td>Provedor</td><td colspan="2">Hostinger KVM2 (~R$50/mês) ou Railway</td><td>Custo-benefício no Brasil</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label amber">domínio obrigatório</div>
+    <p>O WhatsApp webhook exige HTTPS. Você precisa de um domínio apontando para o IP da VPS antes de prosseguir. Registre em <strong>registro.br</strong> (~R$40/ano) e configure o DNS A record.</p>
+  </div>
+
+  <h3>O que você precisa antes de começar</h3>
+  <ul>
+    <li>Acesso SSH à VPS (IP, usuário root ou sudo, senha ou chave SSH)</li>
+    <li>Domínio apontando para o IP da VPS (DNS propagado)</li>
+    <li>Código do projeto pronto e testado localmente</li>
+    <li>Arquivo <code>.env.production</code> com todas as variáveis</li>
+    <li>ANTHROPIC_API_KEY válida</li>
+  </ul>
+</section>
+
+<!-- PASSO 1: ACESSO E CONFIGURAÇÃO INICIAL -->
+<section id="s1">
+  <h2><span class="n">02</span> Acesso SSH e configuração inicial</h2>
+
+  <h3>Conectar à VPS</h3>
+  <pre data-lang="bash"><code># Do seu computador Windows (PowerShell ou WSL)
+ssh root@SEU_IP_AQUI
+
+# Se usar chave SSH:
+ssh -i ~/.ssh/minha_chave root@SEU_IP_AQUI</code></pre>
+
+  <h3>Atualizar sistema e criar usuário não-root</h3>
+  <pre data-lang="bash"><code># Atualizar pacotes
+apt update && apt upgrade -y
+
+# Criar usuário dedicado (não rodar tudo como root)
+adduser atendente
+usermod -aG sudo atendente
+
+# Copiar chaves SSH para o novo usuário
+rsync --archive --chown=atendente:atendente ~/.ssh /home/atendente
+
+# Testar login (em outro terminal):
+# ssh atendente@SEU_IP_AQUI
+
+# A partir daqui, usar o usuário 'atendente'
+su - atendente</code></pre>
+
+  <h3>Configurar firewall</h3>
+  <pre data-lang="bash"><code>sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp    # HTTP (Nginx redireciona para HTTPS)
+sudo ufw allow 443/tcp   # HTTPS
+sudo ufw enable
+sudo ufw status</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-label warn">não abrir outras portas</div>
+    <p>PostgreSQL (5432), Evolution API (8080) e FastAPI (8000) ficam na rede interna Docker. <strong>Não abra essas portas no firewall</strong> — elas só são acessíveis internamente pelo Nginx e pelo próprio app.</p>
+  </div>
+</section>
+
+<!-- PASSO 2: DOCKER -->
+<section id="s2">
+  <h2><span class="n">03</span> Instalar Docker e Docker Compose</h2>
+
+  <pre data-lang="bash"><code># Instalar Docker via script oficial
+curl -fsSL https://get.docker.com | sudo sh
+
+# Adicionar usuário ao grupo docker (sem precisar de sudo)
+sudo usermod -aG docker atendente
+
+# IMPORTANTE: fazer logout e login para o grupo ter efeito
+exit
+# reconectar com: ssh atendente@SEU_IP_AQUI
+
+# Verificar instalação
+docker --version
+docker compose version</code></pre>
+</section>
+
+<!-- PASSO 3: CLONAR PROJETO -->
+<section id="s3">
+  <h2><span class="n">04</span> Clonar o projeto</h2>
+
+  <pre data-lang="bash"><code># Criar diretório de trabalho
+mkdir -p /home/atendente/app
+cd /home/atendente/app
+
+# Opção A: clonar do GitHub (privado)
+git clone https://github.com/SEU_USUARIO/atendente-ia.git .
+
+# Opção B: upload direto via SCP (do seu PC)
+# scp -r ./atendente_ia atendente@SEU_IP_AQUI:/home/atendente/app
+
+# Criar arquivo .env de produção
+nano .env</code></pre>
+
+  <h3>Conteúdo do .env em produção</h3>
+  <pre data-lang="env"><code># Anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+
+# PostgreSQL — use senha forte, NÃO use 'senha'
+DATABASE_URL=postgresql+asyncpg://atendente:SENHA_FORTE_AQUI@postgres:5432/atendente_db
+POSTGRES_USER=atendente
+POSTGRES_PASSWORD=SENHA_FORTE_AQUI
+POSTGRES_DB=atendente_db
+
+# Evolution API
+EVOLUTION_API_URL=http://evolution:8080
+EVOLUTION_API_KEY=GERE_CHAVE_ALEATORIA_32_CHARS
+EVOLUTION_INSTANCE=atendente-loteamento
+
+# App
+SECRET_KEY=GERE_OUTRA_CHAVE_ALEATORIA_32_CHARS
+DEBUG=false
+LOG_LEVEL=WARNING
+ALLOWED_HOSTS=seudominio.com.br,www.seudominio.com.br
+
+# Produto
+NOME_LOTEAMENTO=Nome do Empreendimento
+NOME_VENDEDOR=Nome do Vendedor
+
+# Domínio (para SSL)
+DOMAIN=seudominio.com.br
+LETSENCRYPT_EMAIL=seu@email.com</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-label warn">segurança</div>
+    <p>Gere senhas fortes com: <code>openssl rand -hex 32</code>. Nunca commite o <code>.env</code> no git. Adicione <code>.env</code> ao <code>.gitignore</code>.</p>
+  </div>
+</section>
+
+<!-- PASSO 4: DOCKER COMPOSE -->
+<section id="s4">
+  <h2><span class="n">05</span> Docker Compose de produção</h2>
+  <p>Crie o arquivo <code>docker-compose.prod.yml</code> na raiz do projeto:</p>
+
+  <pre data-lang="yaml"><code>version: '3.9'
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: atendente_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Evolution API (WhatsApp) ─────────────────────
+  evolution:
+    image: atendai/evolution-api:latest
+    container_name: atendente_evolution
+    restart: unless-stopped
+    environment:
+      SERVER_URL: https://${DOMAIN}/evolution
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      DATABASE_ENABLED: true
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      WEBHOOK_GLOBAL_ENABLED: false
+    volumes:
+      - evolution_data:/evolution/instances
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── FastAPI App ──────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: atendente_app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    volumes:
+      - ./app/xml_library:/app/xml_library:ro
+      - ./chroma_db:/app/chroma_db
+      - app_logs:/app/logs
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+
+  # ── Nginx + SSL ──────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: atendente_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - certbot_data:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    networks:
+      - internal
+    depends_on:
+      - app
+      - evolution
+
+  # ── Certbot (SSL automático) ─────────────────────
+  certbot:
+    image: certbot/certbot:latest
+    container_name: atendente_certbot
+    volumes:
+      - certbot_data:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
+volumes:
+  postgres_data:
+  evolution_data:
+  app_logs:
+  certbot_data:
+  certbot_www:
+
+networks:
+  internal:
+    driver: bridge</code></pre>
+</section>
+
+<!-- PASSO 5: DOCKERFILE -->
+<section id="s5">
+  <h2><span class="n">06</span> Dockerfile do app</h2>
+
+  <pre data-lang="dockerfile"><code># Dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Dependências do sistema
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Dependências Python
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Código
+COPY . .
+
+# Usuário não-root
+RUN useradd -m appuser && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+# Comando padrão sobrescrito pelo docker-compose
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+
+  <h3>requirements.txt</h3>
+  <pre data-lang="txt"><code>anthropic>=0.40.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+sqlalchemy[asyncio]>=2.0.0
+asyncpg>=0.30.0
+alembic>=1.14.0
+pydantic-settings>=2.0.0
+httpx>=0.28.0
+chromadb>=0.5.0
+sentence-transformers>=3.0.0
+apscheduler>=3.10.0
+jinja2>=3.1.0
+python-multipart>=0.0.12
+python-dotenv>=1.0.0</code></pre>
+</section>
+
+<!-- PASSO 6: NGINX -->
+<section id="s6">
+  <h2><span class="n">07</span> Configuração do Nginx</h2>
+  <p>Crie o diretório e o arquivo: <code>mkdir -p nginx && nano nginx/nginx.conf</code></p>
+
+  <pre data-lang="nginx"><code>events { worker_connections 1024; }
+
+http {
+    # Rate limiting — protege contra spam de webhook
+    limit_req_zone $binary_remote_addr zone=webhook:10m rate=30r/m;
+    limit_req_zone $binary_remote_addr zone=api:10m rate=60r/m;
+
+    # Redirecionar HTTP → HTTPS
+    server {
+        listen 80;
+        server_name seudominio.com.br www.seudominio.com.br;
+
+        location /.well-known/acme-challenge/ {
+            root /var/www/certbot;
+        }
+
+        location / {
+            return 301 https://$host$request_uri;
+        }
+    }
+
+    # HTTPS principal
+    server {
+        listen 443 ssl;
+        server_name seudominio.com.br www.seudominio.com.br;
+        http2 on;
+
+        ssl_certificate     /etc/letsencrypt/live/seudominio.com.br/fullchain.pem;
+        ssl_certificate_key /etc/letsencrypt/live/seudominio.com.br/privkey.pem;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_ciphers ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512;
+        ssl_prefer_server_ciphers off;
+
+        # FastAPI — webhook e dashboard
+        location / {
+            limit_req zone=api burst=20 nodelay;
+            proxy_pass http://app:8000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_read_timeout 60s;
+        }
+
+        # Webhook WhatsApp — rate limit dedicado
+        location /webhook/ {
+            limit_req zone=webhook burst=10 nodelay;
+            proxy_pass http://app:8000/webhook/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        # Evolution API — painel interno
+        location /evolution/ {
+            limit_req zone=api burst=10 nodelay;
+            proxy_pass http://evolution:8080/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+    }
+}</code></pre>
+</section>
+
+<!-- PASSO 7: SSL -->
+<section id="s7">
+  <h2><span class="n">08</span> SSL com Let's Encrypt</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-body">
+        <h4>Subir Nginx sem SSL primeiro (para validação do domínio)</h4>
+        <p>Comente as linhas de SSL no nginx.conf temporariamente e suba só o Nginx:</p>
+        <pre data-lang="bash"><code>docker compose -f docker-compose.prod.yml up -d nginx certbot</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-body">
+        <h4>Emitir certificado</h4>
+        <pre data-lang="bash"><code>docker compose -f docker-compose.prod.yml run --rm certbot certonly \
+  --webroot \
+  --webroot-path=/var/www/certbot \
+  -d seudominio.com.br \
+  -d www.seudominio.com.br \
+  --email seu@email.com \
+  --agree-tos \
+  --no-eff-email</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-body">
+        <h4>Descomentar SSL no nginx.conf e reiniciar</h4>
+        <pre data-lang="bash"><code>docker compose -f docker-compose.prod.yml restart nginx</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-body">
+        <h4>Verificar HTTPS</h4>
+        <pre data-lang="bash"><code>curl -I https://seudominio.com.br/health
+# Esperado: HTTP/2 200</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PASSO 8: SUBIR TUDO -->
+<section id="s8">
+  <h2><span class="n">09</span> Subir a stack completa</h2>
+
+  <pre data-lang="bash"><code># Na pasta do projeto na VPS
+cd /home/atendente/app
+
+# Build da imagem do app
+docker compose -f docker-compose.prod.yml build app
+
+# Subir tudo em background
+docker compose -f docker-compose.prod.yml up -d
+
+# Verificar containers rodando
+docker compose -f docker-compose.prod.yml ps
+
+# Ver logs em tempo real
+docker compose -f docker-compose.prod.yml logs -f app
+
+# Aplicar migrações (já no comando do app, mas pode rodar manualmente)
+docker compose -f docker-compose.prod.yml exec app alembic upgrade head
+
+# Verificar saúde da API
+curl https://seudominio.com.br/health</code></pre>
+
+  <h3>Saída esperada do ps</h3>
+  <pre data-lang="bash"><code>NAME                    STATUS          PORTS
+atendente_postgres      Up (healthy)    5432/tcp
+atendente_evolution     Up              8080/tcp
+atendente_app           Up              8000/tcp
+atendente_nginx         Up              0.0.0.0:80-&gt;80/tcp, 0.0.0.0:443-&gt;443/tcp
+atendente_certbot       Up</code></pre>
+</section>
+
+<!-- PASSO 9: BACKUP -->
+<section id="s9">
+  <h2><span class="n">10</span> Backup automático do banco</h2>
+
+  <p>Adicione um cron job na VPS para backup diário do PostgreSQL:</p>
+
+  <pre data-lang="bash"><code># Criar script de backup
+mkdir -p /home/atendente/backups
+
+cat > /home/atendente/backup_db.sh << 'EOF'
+#!/bin/bash
+DATE=$(date +%Y%m%d_%H%M%S)
+BACKUP_DIR="/home/atendente/backups"
+KEEP_DAYS=7
+
+# Gerar backup
+docker exec atendente_postgres pg_dump \
+  -U $POSTGRES_USER \
+  $POSTGRES_DB \
+  | gzip > "$BACKUP_DIR/db_$DATE.sql.gz"
+
+# Remover backups antigos
+find "$BACKUP_DIR" -name "*.sql.gz" -mtime +$KEEP_DAYS -delete
+
+echo "Backup concluído: db_$DATE.sql.gz"
+EOF
+
+chmod +x /home/atendente/backup_db.sh
+
+# Adicionar ao cron (todo dia às 3h da manhã)
+crontab -e
+# Adicione esta linha:
+# 0 3 * * * /home/atendente/backup_db.sh >> /home/atendente/backups/backup.log 2>&1</code></pre>
+
+  <div class="callout ok">
+    <div class="callout-label ok">recomendação adicional</div>
+    <p>Configure também o envio dos backups para um bucket S3 (AWS, Cloudflare R2) ou Google Drive. Um disco corrompido na VPS perderia os backups junto com o banco.</p>
+  </div>
+</section>
+
+<!-- PASSO 10: MONITORAMENTO -->
+<section id="s10">
+  <h2><span class="n">11</span> Monitoramento básico</h2>
+
+  <h3>Health check endpoint</h3>
+  <p>O FastAPI deve ter este endpoint em <code>app/routers/health.py</code>:</p>
+  <pre data-lang="python"><code>from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
+from app.database import get_db
+
+router = APIRouter()
+
+@router.get("/health")
+async def health(db: AsyncSession = Depends(get_db)):
+    try:
+        await db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "database": "ok" if db_ok else "error"
+    }</code></pre>
+
+  <h3>Verificar logs de erros rapidamente</h3>
+  <pre data-lang="bash"><code># Logs do app (últimas 100 linhas)
+docker compose -f docker-compose.prod.yml logs --tail=100 app
+
+# Logs em tempo real (ideal para debug)
+docker compose -f docker-compose.prod.yml logs -f app
+
+# Logs do banco
+docker compose -f docker-compose.prod.yml logs --tail=50 postgres
+
+# Ver uso de recursos
+docker stats --no-stream</code></pre>
+
+  <h3>Reiniciar serviço específico</h3>
+  <pre data-lang="bash"><code># Reiniciar só o app (após update de código)
+docker compose -f docker-compose.prod.yml up -d --build app
+
+# Reiniciar só o Nginx (após mudar config)
+docker compose -f docker-compose.prod.yml restart nginx</code></pre>
+</section>
+
+<!-- PASSO 11: UPDATE -->
+<section id="s11">
+  <h2><span class="n">12</span> Processo de update do código</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-body">
+        <h4>Fazer o deploy do código atualizado</h4>
+        <pre data-lang="bash"><code>cd /home/atendente/app
+git pull origin main</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-body">
+        <h4>Reconstruir e reiniciar o app</h4>
+        <pre data-lang="bash"><code>docker compose -f docker-compose.prod.yml up -d --build app --no-deps</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-body">
+        <h4>Aplicar migrações se houver</h4>
+        <pre data-lang="bash"><code>docker compose -f docker-compose.prod.yml exec app alembic upgrade head</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-body">
+        <h4>Verificar saúde</h4>
+        <pre data-lang="bash"><code>curl https://seudominio.com.br/health
+docker compose -f docker-compose.prod.yml ps</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKLIST FINAL -->
+<section id="checklist">
+  <h2><span class="n">13</span> Checklist de produção</h2>
+  <ul class="checklist">
+    <li>VPS Ubuntu 22.04 com no mínimo 2GB RAM e 20GB SSD</li>
+    <li>Usuário não-root configurado (<code>atendente</code>)</li>
+    <li>Firewall UFW: apenas portas 22, 80, 443 abertas</li>
+    <li>Docker e Docker Compose instalados e funcionando</li>
+    <li>Domínio apontando para o IP da VPS (DNS propagado)</li>
+    <li>Arquivo <code>.env</code> com senhas fortes geradas por <code>openssl rand -hex 32</code></li>
+    <li><code>.env</code> NÃO está no git (<code>.gitignore</code>)</li>
+    <li>Certificado SSL emitido e renovação automática ativa</li>
+    <li>Todos os containers rodando (<code>docker compose ps</code>)</li>
+    <li>Migrações Alembic aplicadas (<code>alembic upgrade head</code>)</li>
+    <li>Endpoint <code>/health</code> retorna 200</li>
+    <li>Evolution API acessível e instância criada</li>
+    <li>Webhook do WhatsApp configurado apontando para <code>https://seudominio.com.br/webhook/</code></li>
+    <li>Backup automático diário configurado no cron</li>
+    <li>Teste end-to-end: mandar mensagem no WhatsApp e receber resposta do agente</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Deploy VPS</span> · Prompt 06-02 · Atendente IA Loteamento · 2026-05-19
+</footer>
+
+</div>
+</body>
+</html>

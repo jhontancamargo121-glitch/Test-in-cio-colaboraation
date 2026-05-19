@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geração da Biblioteca XML — Fase 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 01-05 · Fase 1 · ~30 minutos</div>
+  <h1>Geração da<br><em>Biblioteca XML</em></h1>
+  <p class="subtitle">Converte os JSONs classificados pelo Opus em arquivos XML por categoria — a "alma" que o agente consulta em produção.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> O que este script faz</h2>
+  <p>Lê todos os arquivos <code>conversas_classificadas/*_classificado.json</code> e agrupa os trechos por categoria, gerando um arquivo XML por categoria em <code>app/xml_library/</code>.</p>
+  <p>O XML é o formato que vai para o prompt do Claude Sonnet em produção via <strong>prompt caching</strong>. O cache funciona melhor com conteúdo estável e bem estruturado — XML é ideal para isso.</p>
+
+  <h3>Estrutura de saída esperada</h3>
+  <pre data-lang="text"><code>app/xml_library/
+  abertura_empatica.xml
+  descoberta_perfil.xml
+  esclarecimento_duvidas_produto.xml
+  quebra_objecao_preco.xml
+  quebra_objecao_localizacao.xml
+  quebra_objecao_vou_pensar.xml
+  quebra_objecao_concorrencia.xml
+  geracao_interesse_visita.xml
+  agendamento.xml
+  resgate_lead_frio.xml
+  transicao_para_corretor.xml
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">02</span> fase1/build_xml_library.py</h2>
+  <pre data-lang="python"><code>"""
+fase1/build_xml_library.py
+Converte conversas_classificadas/*.json em app/xml_library/*.xml por categoria.
+Pré-requisito: classify.py já rodou e gerou os JSONs.
+"""
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from collections import defaultdict
+from xml.dom import minidom
+
+INPUT_DIR = Path("conversas_classificadas")
+OUTPUT_DIR = Path("app/xml_library")
+
+CATEGORIES = [
+    "abertura_empatica", "descoberta_perfil", "esclarecimento_duvidas_produto",
+    "quebra_objecao_preco", "quebra_objecao_localizacao", "quebra_objecao_vou_pensar",
+    "quebra_objecao_concorrencia", "geracao_interesse_visita", "agendamento",
+    "resgate_lead_frio", "transicao_para_corretor",
+]
+
+CATEGORY_LABELS = {
+    "abertura_empatica": "Abertura Empática",
+    "descoberta_perfil": "Descoberta de Perfil",
+    "esclarecimento_duvidas_produto": "Esclarecimento de Dúvidas do Produto",
+    "quebra_objecao_preco": "Quebra de Objeção — Preço",
+    "quebra_objecao_localizacao": "Quebra de Objeção — Localização",
+    "quebra_objecao_vou_pensar": "Quebra de Objeção — Vou Pensar",
+    "quebra_objecao_concorrencia": "Quebra de Objeção — Concorrência",
+    "geracao_interesse_visita": "Geração de Interesse / Visita",
+    "agendamento": "Agendamento",
+    "resgate_lead_frio": "Resgate de Lead Frio",
+    "transicao_para_corretor": "Transição para Corretor",
+}
+
+
+def load_all_trechos() -> dict[str, list[dict]]:
+    """Carrega todos os trechos classificados, agrupados por categoria."""
+    by_category: dict[str, list[dict]] = defaultdict(list)
+
+    json_files = sorted(INPUT_DIR.glob("*_classificado.json"))
+    if not json_files:
+        print(f"ERRO: Nenhum JSON encontrado em {INPUT_DIR}/")
+        print("Execute classify.py primeiro.")
+        return {}
+
+    print(f"Carregando {len(json_files)} arquivos classificados...")
+    total_trechos = 0
+
+    for f in json_files:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            produto = data.get("produto_estimado", "loteamento")
+            trechos = data.get("trechos", [])
+
+            for trecho in trechos:
+                categoria = trecho.get("categoria", "")
+                qualidade = trecho.get("qualidade", "baixa")
+
+                # Incluir apenas alta e média (baixa já foi descartada no classify.py,
+                # mas verificar novamente por segurança)
+                if categoria in CATEGORIES and qualidade in ("alta", "media"):
+                    trecho["produto_origem"] = produto
+                    by_category[categoria].append(trecho)
+                    total_trechos += 1
+
+        except (json.JSONDecodeError, KeyError) as e:
+            print(f"  AVISO: erro ao processar {f.name}: {e}")
+
+    print(f"Total de trechos carregados: {total_trechos}")
+    return dict(by_category)
+
+
+def build_xml_for_category(category: str, trechos: list[dict]) -> str:
+    """Gera o XML de uma categoria com todos os seus trechos."""
+    root = ET.Element("biblioteca_exemplos")
+    root.set("categoria", category)
+    root.set("label", CATEGORY_LABELS.get(category, category))
+    root.set("total_exemplos", str(len(trechos)))
+
+    for i, trecho in enumerate(trechos, 1):
+        exemplo = ET.SubElement(root, "exemplo_real")
+        exemplo.set("n", str(i))
+        exemplo.set("produto_origem", trecho.get("produto_origem", "loteamento"))
+        exemplo.set("qualidade", trecho.get("qualidade", "media"))
+
+        cliente_el = ET.SubElement(exemplo, "cliente")
+        cliente_el.text = trecho.get("cliente", "").strip()
+
+        vendedor_el = ET.SubElement(exemplo, "vendedor")
+        vendedor_el.text = trecho.get("vendedor", "").strip()
+
+        tecnica_el = ET.SubElement(exemplo, "tecnica")
+        tecnica_el.text = trecho.get("tecnica_identificada", "").strip()
+
+        if trecho.get("observacao"):
+            obs_el = ET.SubElement(exemplo, "observacao")
+            obs_el.text = trecho["observacao"].strip()
+
+    # Formatar XML com indentação legível
+    raw = ET.tostring(root, encoding="unicode")
+    pretty = minidom.parseString(raw).toprettyxml(indent="  ", encoding=None)
+    # minidom adiciona declaração XML — remover para XML fragment limpo
+    lines = pretty.split("\n")
+    if lines[0].startswith("<?xml"):
+        lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
+def main():
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    by_category = load_all_trechos()
+    if not by_category:
+        return
+
+    print(f"\nGerando XMLs em {OUTPUT_DIR}/...")
+    print()
+
+    stats = []
+    for category in CATEGORIES:
+        trechos = by_category.get(category, [])
+        xml_content = build_xml_for_category(category, trechos)
+
+        out_file = OUTPUT_DIR / f"{category}.xml"
+        out_file.write_text(xml_content, encoding="utf-8")
+
+        status = "OK" if len(trechos) >= 3 else "ATENÇÃO (poucos exemplos)"
+        print(f"  {category:<40} {len(trechos):>3} exemplos  [{status}]")
+        stats.append((category, len(trechos)))
+
+    total = sum(n for _, n in stats)
+    categorias_ok = sum(1 for _, n in stats if n >= 3)
+
+    print()
+    print(f"Concluído: {total} exemplos em {len(stats)} categorias")
+    print(f"Categorias com 3+ exemplos: {categorias_ok}/{len(stats)}")
+
+    if categorias_ok < len(stats):
+        print()
+        print("ATENÇÃO: Categorias com menos de 3 exemplos vão ter qualidade reduzida.")
+        print("Considere adicionar exemplos manualmente nos XMLs gerados.")
+
+
+if __name__ == "__main__":
+    main()
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Exemplo de XML gerado</h2>
+  <p>Estrutura real que vai para o prompt do Claude Sonnet em produção:</p>
+  <pre data-lang="xml"><code>&lt;biblioteca_exemplos categoria="quebra_objecao_preco"
+                    label="Quebra de Objeção — Preço"
+                    total_exemplos="4"&gt;
+  &lt;exemplo_real n="1" produto_origem="loteamento" qualidade="alta"&gt;
+    &lt;cliente&gt;Tô vendo que tá caro demais, não tenho esse dinheiro&lt;/cliente&gt;
+    &lt;vendedor&gt;
+      Entendo, e respeito muito isso. Me deixa te perguntar uma coisa:
+      se o preço não fosse uma barreira, o loteamento seria o que você
+      está buscando? Porque quero entender se é só a questão financeira
+      ou se tem outra coisa que você queira ver antes de decidir.
+    &lt;/vendedor&gt;
+    &lt;tecnica&gt;isolamento de objeção com pergunta hipotética&lt;/tecnica&gt;
+    &lt;observacao&gt;técnica universal — funciona para qualquer produto&lt;/observacao&gt;
+  &lt;/exemplo_real&gt;
+  &lt;exemplo_real n="2" produto_origem="loteamento" qualidade="alta"&gt;
+    &lt;cliente&gt;Vi um lote mais barato em outro condomínio&lt;/cliente&gt;
+    &lt;vendedor&gt;
+      Faz sentido comparar, você está certo em fazer isso.
+      Posso te perguntar se esse outro tem a mesma infraestrutura?
+      Água, esgoto, asfalto e energia completos? Porque às vezes
+      o barato sai caro quando você vai construir e descobre que
+      tudo isso vai por sua conta. Aí a conta muda bastante.
+    &lt;/vendedor&gt;
+    &lt;tecnica&gt;comparação de valor total — incluir custos ocultos&lt;/tecnica&gt;
+  &lt;/exemplo_real&gt;
+&lt;/biblioteca_exemplos&gt;</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">04</span> Curadoria manual dos XMLs</h2>
+  <p>O script gera os XMLs, mas revise manualmente antes de subir para produção. Pontos de atenção:</p>
+
+  <h3>O que corrigir nos XMLs gerados</h3>
+  <ul>
+    <li><strong>Trechos com marcadores de anonimização visíveis:</strong> se aparecer <code>[NOME_001]</code> na fala do vendedor, avaliar se faz sentido ou se deve ser substituído por "o cliente" / "você"</li>
+    <li><strong>Trechos de produto específico demais:</strong> se o vendedor citar preço exato ou nome de rua, generalizar para que sirva a qualquer loteamento</li>
+    <li><strong>Falas longas demais:</strong> o vendedor real pode ter dado uma resposta de 10 parágrafos. O agente vai imitar o tamanho. Cortar para o essencial da técnica.</li>
+    <li><strong>Categorias misturadas:</strong> se um trecho de <code>descoberta_perfil</code> claramente seria melhor em <code>abertura_empatica</code>, mover o bloco XML manualmente</li>
+  </ul>
+
+  <h3>Adicionar exemplos manualmente</h3>
+  <p>Se uma categoria ficou com menos de 3 exemplos, adicione manualmente seguindo a estrutura acima. Você pode criar exemplos baseados em conversas que você lembra que funcionaram bem, mesmo sem ter o arquivo original.</p>
+
+  <div class="callout">
+    <div class="callout-label">qualidade importa mais que quantidade</div>
+    <p>5 exemplos excelentes de quebra de objeção superam 15 exemplos medíocres. O agente vai imitar o padrão que você colocar. Se os exemplos forem genéricos, as respostas também serão.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">05</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li>Script rodou sem erros: <code>python fase1/build_xml_library.py</code></li>
+    <li>11 arquivos XML gerados em <code>app/xml_library/</code></li>
+    <li>Cada categoria tem pelo menos 3 exemplos (avisos no output do script)</li>
+    <li>Leu pelo menos 2 exemplos de cada categoria e fazem sentido</li>
+    <li>Nenhum trecho de produto de outro segmento (plano de saúde, etc) nos XMLs</li>
+    <li>Tamanho total do diretório não ultrapassa 1MB (razoável para ~100 exemplos)</li>
+    <li>Próximo passo: rodar <code>fase1/build_vectordb.py</code> para popular ChromaDB</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 1 · Prompt 05</span> · Geração da Biblioteca XML · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

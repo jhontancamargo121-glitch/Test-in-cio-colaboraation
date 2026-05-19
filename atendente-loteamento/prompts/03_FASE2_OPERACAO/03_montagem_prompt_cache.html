@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Caching — Claude API</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul,ol{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+ol{counter-reset:ol}
+ol li{position:relative;padding-left:30px;margin-bottom:8px;color:var(--ink-dim);counter-increment:ol;font-size:13.5px}
+ol li::before{content:counter(ol,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);font-weight:500}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout.warn{border-left-color:var(--coral);background:rgba(217,97,78,.04)}
+.callout.ok{border-left-color:var(--green);background:rgba(106,191,123,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.callout-label.warn{color:var(--coral)}
+.callout-label.ok{color:var(--green)}
+.cost-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin:20px 0}
+.cost-cell{background:var(--bg-soft);padding:18px 20px}
+.cost-label{font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--ink-mute);margin-bottom:6px}
+.cost-value{font-family:'Fraunces',serif;font-size:24px;color:var(--amber)}
+.cost-value.bad{color:var(--coral)}
+.cost-value.good{color:var(--green)}
+.cost-sub{font-size:11px;color:var(--ink-mute);margin-top:4px}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+@media(max-width:680px){.shell{padding:36px 18px 80px}.cost-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 03-03 · Fase 2 · Implementação obrigatória</div>
+  <h1>Montagem do Prompt<br>com <em>Prompt Caching</em></h1>
+  <p class="subtitle">Redução de ~90% no custo de input usando cache ephemeral da API Anthropic. Não é opcional — sem isso o projeto não é viável financeiramente.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> O problema e o número real</h2>
+
+  <p>A XML library com as 11 categorias + persona do vendedor ocupa aproximadamente <strong>4.000–6.000 tokens</strong>. Esse contexto é <strong>idêntico em cada chamada</strong> — só muda a mensagem do cliente e o histórico.</p>
+
+  <div class="cost-grid">
+    <div class="cost-cell">
+      <div class="cost-label">Sem cache — 100 conv/dia × 10 msgs</div>
+      <div class="cost-value bad">R$280</div>
+      <div class="cost-sub">5.000 tokens estáticos × 1.000 chamadas × $3/M tokens</div>
+    </div>
+    <div class="cost-cell">
+      <div class="cost-label">Com cache ephemeral (90% hit rate)</div>
+      <div class="cost-value good">R$35</div>
+      <div class="cost-sub">Cache write: 1.25× · Cache read: 0.1× do preço normal</div>
+    </div>
+    <div class="cost-cell">
+      <div class="cost-label">Economia mensal</div>
+      <div class="cost-value good">R$7.350</div>
+      <div class="cost-sub">Só no contexto estático, em 30 dias</div>
+    </div>
+    <div class="cost-cell">
+      <div class="cost-label">Duração do cache ephemeral</div>
+      <div class="cost-value">5 min</div>
+      <div class="cost-sub">Renovado automaticamente se usado antes de expirar</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">02</span> Como funciona o cache da Anthropic</h2>
+
+  <ul>
+    <li>Você marca blocos de texto com <code>"cache_control": {"type": "ephemeral"}</code></li>
+    <li>Na primeira chamada com esse bloco: <strong>cache write</strong> — cobrado a 1.25× do preço normal de input</li>
+    <li>Nas chamadas seguintes (dentro de 5 min): <strong>cache read</strong> — cobrado a 0.1× (90% mais barato)</li>
+    <li>Cache é mantido ativo enquanto é usado. Se ficar 5 min sem uso, expira e precisa ser re-escrito</li>
+    <li>O cache é por conta Anthropic + por chave API — não por sessão de usuário</li>
+    <li>Funciona com claude-sonnet-4-6 e claude-opus-4-7</li>
+  </ul>
+
+  <div class="callout">
+    <div class="callout-label">o que marcar como cacheable</div>
+    <p>Apenas o que é <strong>igual entre chamadas</strong>: persona do vendedor, XML library completa, base de conhecimento do produto. O histórico do cliente e a mensagem atual NÃO devem ser marcados — eles mudam a cada chamada.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Código completo — app/services/claude_client.py</h2>
+
+  <pre data-lang="python"><code>"""
+app/services/claude_client.py
+Cliente da API Anthropic com prompt caching obrigatório.
+"""
+from __future__ import annotations
+import asyncio
+import logging
+import time
+from functools import lru_cache
+from pathlib import Path
+from typing import Optional
+
+import anthropic
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+PROD_MODEL = "claude-sonnet-4-6"
+FAST_MODEL = "claude-haiku-4-5-20251001"  # para chamadas leves (detector de intenção)
+
+# Diretório com os XMLs gerados pela Fase 1
+XML_DIR = Path(__file__).parent.parent / "xml_library"
+KNOWLEDGE_DIR = Path(__file__).parent.parent / "knowledge"
+
+
+@lru_cache(maxsize=1)
+def _load_xml_library() -> str:
+    """Carrega todos os XMLs de uma vez na inicialização. Cache em memória."""
+    if not XML_DIR.exists():
+        raise FileNotFoundError(f"Diretório XML não encontrado: {XML_DIR}")
+
+    parts: list[str] = ["<biblioteca_de_vendas>"]
+    for xml_file in sorted(XML_DIR.glob("*.xml")):
+        parts.append(xml_file.read_text(encoding="utf-8"))
+    parts.append("</biblioteca_de_vendas>")
+
+    content = "\n\n".join(parts)
+    logger.info(f"XML library carregada: {len(parts) - 2} arquivos, {len(content)} chars")
+    return content
+
+
+@lru_cache(maxsize=1)
+def _load_product_knowledge() -> str:
+    """Carrega base de conhecimento do produto."""
+    if not KNOWLEDGE_DIR.exists():
+        return ""
+    parts = [f.read_text(encoding="utf-8") for f in sorted(KNOWLEDGE_DIR.glob("*.txt"))]
+    return "\n\n---\n\n".join(parts)
+
+
+@lru_cache(maxsize=1)
+def _build_persona(vendor_name: str, product_name: str) -> str:
+    return f"""<persona>
+Você é o atendente virtual do {product_name}, replicando o estilo de vendas de {vendor_name}.
+Você aprendeu a vender lendo as conversas reais de {vendor_name} — use o mesmo tom, as mesmas
+técnicas e o mesmo jeito de conduzir o cliente. Seja humano, natural, empático.
+
+MISSÃO ÚNICA: agendar a visita ao plantão de vendas.
+Você NÃO fecha venda, NÃO negocia preços finais, NÃO substitui o corretor no presencial.
+
+REGRAS:
+- Nunca soe como robô. Nunca use listas ou bullets nas mensagens ao cliente.
+- Se não souber algo sobre o produto, diga que vai confirmar com o corretor e volta.
+- Nunca invente informações sobre preço, prazo, documentação ou infraestrutura.
+- Mensagens curtas, como numa conversa real de WhatsApp.
+- Conduza sempre em direção ao agendamento, mas sem forçar.
+</persona>"""
+
+
+class ClaudeClient:
+    """
+    Cliente async para a API Anthropic com prompt caching.
+    Singleton — instanciar uma vez no startup do FastAPI.
+    """
+
+    def __init__(self) -> None:
+        self._client = anthropic.AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
+        self._vendor_name = settings.NOME_VENDEDOR
+        self._product_name = settings.NOME_LOTEAMENTO
+        logger.info("ClaudeClient inicializado")
+
+    async def generate_response(
+        self,
+        client_context: str,
+        current_message: str,
+        category: str,
+        examples: list[str],
+        max_tokens: int = 300,
+    ) -> tuple[str, dict]:
+        """
+        Gera resposta para a mensagem do cliente usando prompt caching.
+
+        Returns:
+            (response_text, usage_stats)
+        """
+        # Blocos estáticos — serão cacheados
+        persona_text = _build_persona(self._vendor_name, self._product_name)
+        xml_library = _load_xml_library()
+        product_knowledge = _load_product_knowledge()
+
+        # Montar exemplos recuperados pelo RAG
+        examples_text = ""
+        if examples:
+            examples_text = (
+                f"\n<exemplos_relevantes>\n"
+                + "\n---\n".join(examples)
+                + "\n</exemplos_relevantes>"
+            )
+
+        # Prompt dinâmico (NÃO cacheado — muda por cliente/mensagem)
+        dynamic_text = (
+            f"<categoria_detectada>{category}</categoria_detectada>\n\n"
+            f"<contexto_do_lead>\n{client_context}\n</contexto_do_lead>\n\n"
+            f"{examples_text}\n\n"
+            f"<tarefa>\n"
+            f"Responda à última mensagem do lead seguindo o tom dos exemplos reais acima.\n"
+            f"Conduza naturalmente em direção ao agendamento da visita.\n"
+            f"Mensagem atual do lead: {current_message}\n"
+            f"</tarefa>"
+        )
+
+        # Construir mensagem com cache_control nos blocos estáticos
+        content = [
+            {
+                "type": "text",
+                "text": persona_text,
+                "cache_control": {"type": "ephemeral"},  # cachear persona
+            },
+            {
+                "type": "text",
+                "text": xml_library,
+                "cache_control": {"type": "ephemeral"},  # cachear XML library
+            },
+        ]
+
+        # Adicionar conhecimento do produto se disponível
+        if product_knowledge:
+            content.append({
+                "type": "text",
+                "text": f"<conhecimento_do_produto>\n{product_knowledge}\n</conhecimento_do_produto>",
+                "cache_control": {"type": "ephemeral"},  # cachear produto
+            })
+
+        # Contexto dinâmico — sem cache
+        content.append({"type": "text", "text": dynamic_text})
+
+        # Chamar API com retry em rate limit
+        response = await self._call_with_retry(
+            messages=[{"role": "user", "content": content}],
+            max_tokens=max_tokens,
+            model=PROD_MODEL,
+        )
+
+        usage = response.usage
+        stats = {
+            "input_tokens": usage.input_tokens,
+            "output_tokens": usage.output_tokens,
+            "cache_creation_tokens": getattr(usage, "cache_creation_input_tokens", 0),
+            "cache_read_tokens": getattr(usage, "cache_read_input_tokens", 0),
+        }
+
+        # Calcular custo estimado (USD, claude-sonnet-4-6)
+        cost_usd = (
+            stats["input_tokens"] * 3e-6
+            + stats["output_tokens"] * 15e-6
+            + stats["cache_creation_tokens"] * 3.75e-6
+            + stats["cache_read_tokens"] * 0.3e-6
+        )
+        stats["cost_usd"] = round(cost_usd, 6)
+
+        cache_pct = (
+            stats["cache_read_tokens"] / max(stats["input_tokens"], 1) * 100
+            if stats["input_tokens"] > 0 else 0
+        )
+        logger.debug(
+            f"Claude: in={stats['input_tokens']} out={stats['output_tokens']} "
+            f"cache_read={stats['cache_read_tokens']} ({cache_pct:.0f}%) "
+            f"cost=${stats['cost_usd']:.5f}"
+        )
+
+        return response.content[0].text, stats
+
+    async def simple_call(
+        self, prompt: str, model: str = FAST_MODEL, max_tokens: int = 1000
+    ) -> str:
+        """Chamada simples sem cache — para detector de intenção e summaries."""
+        response = await self._call_with_retry(
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=max_tokens,
+            model=model,
+        )
+        return response.content[0].text
+
+    async def _call_with_retry(
+        self,
+        messages: list,
+        max_tokens: int,
+        model: str,
+        retries: int = 3,
+    ) -> anthropic.types.Message:
+        """Retry com backoff exponencial em rate limit e erros transitórios."""
+        for attempt in range(retries):
+            try:
+                return await self._client.messages.create(
+                    model=model,
+                    max_tokens=max_tokens,
+                    messages=messages,
+                    betas=["prompt-caching-2024-07-31"],
+                )
+            except anthropic.RateLimitError:
+                wait = 2 ** attempt
+                logger.warning(f"Rate limit atingido. Aguardando {wait}s (tentativa {attempt + 1}/{retries})")
+                await asyncio.sleep(wait)
+            except anthropic.APIStatusError as e:
+                if e.status_code >= 500:
+                    wait = 2 ** attempt
+                    logger.error(f"Erro servidor Anthropic {e.status_code}. Aguardando {wait}s")
+                    await asyncio.sleep(wait)
+                else:
+                    raise
+        raise RuntimeError(f"Falha após {retries} tentativas na API Anthropic")
+</code></pre>
+
+  <div class="callout ok">
+    <div class="callout-label ok">verificar cache funcionando</div>
+    <p>Nos logs, você deve ver <code>cache_read=XXXX (88%)</code> ou similar depois da primeira chamada. Se <code>cache_read=0</code> em todas as chamadas, o cache não está funcionando — verifique se o modelo suporta caching e se o parâmetro <code>betas</code> está sendo passado.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">04</span> Inicialização no startup do FastAPI</h2>
+  <pre data-lang="python"><code># app/main.py — trecho do lifespan
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from app.services.claude_client import ClaudeClient, _load_xml_library, _load_product_knowledge
+
+claude_client: ClaudeClient | None = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global claude_client
+    # Pré-carregar XML library e produto em memória no startup
+    _load_xml_library()
+    _load_product_knowledge()
+    claude_client = ClaudeClient()
+    yield
+    # shutdown: nada a limpar
+
+app = FastAPI(lifespan=lifespan)</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">05</span> Checklist de validação</h2>
+  <ul class="checklist">
+    <li>Diretório <code>app/xml_library/</code> contém os XMLs gerados pela Fase 1</li>
+    <li>Primeira chamada: log mostra <code>cache_creation_tokens &gt; 0</code></li>
+    <li>Segunda chamada (dentro de 5 min): log mostra <code>cache_read_tokens &gt; 0</code> e <code>cache_creation_tokens = 0</code></li>
+    <li>Taxa de hit de cache &gt; 80% em uso normal</li>
+    <li>Custo por mensagem &lt; R$0,01 com cache ativo</li>
+    <li>Retry funciona: simular rate limit e verificar que não derruba o webhook</li>
+    <li>Resposta do Claude não ultrapassa 300 tokens (mensagens curtas, estilo WhatsApp)</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 2 · Prompt 03</span> · Montagem do Prompt com Cache · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>

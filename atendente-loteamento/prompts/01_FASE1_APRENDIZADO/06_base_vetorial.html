@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Base Vetorial ChromaDB — Fase 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--bg-soft:#1c1816;--ink:#f4ede3;--ink-dim:#c4b8a8;--ink-mute:#877a6a;--line:#2e2722;--line-strong:#3d342d;--amber:#e8a04a;--coral:#d9614e;--teal:#5fa896;--green:#6abf7b;--code-bg:#0f0d0b;--code-ink:#d4c5b0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{max-width:900px;margin:0 auto;padding:56px 40px 100px}
+.hero{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:52px;position:relative}
+.hero::before{content:'';position:absolute;top:-1px;left:0;width:80px;height:4px;background:var(--amber)}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px}
+h1{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+h1 em{font-style:italic;color:var(--amber)}
+.subtitle{color:var(--ink-dim);font-size:13.5px;max-width:540px}
+section{margin-bottom:64px}
+h2{font-family:'Fraunces',serif;font-size:clamp(20px,2.8vw,28px);font-weight:500;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:baseline;gap:14px}
+h2 .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);font-weight:500}
+h3{font-size:15px;font-weight:700;color:var(--ink);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h3::before{content:'';width:14px;height:2px;background:var(--amber);flex-shrink:0}
+p{color:var(--ink-dim);margin-bottom:14px;max-width:70ch;font-size:14px}
+p strong{color:var(--ink)}
+ul{margin-bottom:18px;padding-left:0;list-style:none}
+ul li{position:relative;padding-left:22px;margin-bottom:7px;color:var(--ink-dim);font-size:13.5px}
+ul li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:1px;background:var(--amber)}
+pre{background:var(--code-bg);border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:20px 22px;margin:14px 0;overflow-x:auto;border-radius:2px;position:relative}
+pre::before{content:attr(data-lang);position:absolute;top:7px;right:11px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-mute);font-family:'Bricolage Grotesque',sans-serif}
+pre code{background:transparent;border:none;padding:0;color:var(--code-ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.68;display:block;white-space:pre}
+code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg-soft);color:var(--amber);padding:2px 6px;border-radius:2px;border:1px solid var(--line)}
+.callout{border:1px solid var(--line-strong);border-left:3px solid var(--amber);padding:18px 22px;margin:18px 0;background:rgba(232,160,74,.04)}
+.callout p:last-child{margin-bottom:0}
+.callout-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px;color:var(--amber)}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.checklist li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink-dim)}
+.checklist li::before{content:'☐';color:var(--amber);flex-shrink:0;line-height:1.5}
+footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;color:var(--ink-mute);font-size:12px}
+.amber{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hero">
+  <div class="eyebrow">Prompt 01-06 · Fase 1 · ~10–20 minutos</div>
+  <h1>Base Vetorial<br><em>ChromaDB</em></h1>
+  <p class="subtitle">Popula o ChromaDB com embeddings dos exemplos XML para que o agente possa buscar os trechos mais relevantes para cada mensagem recebida.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span> Por que o ChromaDB existe</h2>
+  <p>Em produção, quando o agente recebe uma mensagem como <em>"tá muito longe do centro"</em>, ele precisa buscar os exemplos mais similares de <code>quebra_objecao_localizacao</code>. Uma busca por texto exato não funcionaria porque cada cliente descreve a objeção diferente.</p>
+  <p>O ChromaDB armazena os trechos como vetores semânticos (embeddings). Buscar por similaridade semântica significa que <em>"longe demais"</em> encontra exemplos com <em>"distância"</em>, <em>"fica fora do caminho"</em> e <em>"transporte"</em> — mesmo sem palavras em comum.</p>
+  <p><strong>O RAG (Retrieval-Augmented Generation) é o que faz o agente soar como o vendedor real</strong>, não como um bot genérico. Sem ChromaDB, o agente só tem a persona e o XML estático — ele responde bem, mas sem os exemplos situacionais específicos.</p>
+</section>
+
+<section>
+  <h2><span class="n">02</span> fase1/build_vectordb.py</h2>
+  <pre data-lang="python"><code>"""
+fase1/build_vectordb.py
+Popula o ChromaDB com embeddings dos exemplos da biblioteca XML.
+Pré-requisito: build_xml_library.py já rodou e gerou os XMLs.
+
+Flags:
+  --rebuild   limpa o ChromaDB e recria do zero
+  --update-only  adiciona apenas exemplos novos (verifica por ID)
+"""
+import argparse
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import chromadb
+from chromadb.utils import embedding_functions
+
+
+XML_DIR = Path("app/xml_library")
+CHROMA_DIR = Path("chroma_db")
+COLLECTION_NAME = "sales_examples"
+EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
+
+CATEGORIES = [
+    "abertura_empatica", "descoberta_perfil", "esclarecimento_duvidas_produto",
+    "quebra_objecao_preco", "quebra_objecao_localizacao", "quebra_objecao_vou_pensar",
+    "quebra_objecao_concorrencia", "geracao_interesse_visita", "agendamento",
+    "resgate_lead_frio", "transicao_para_corretor",
+]
+
+
+def load_examples_from_xml(xml_file: Path, category: str) -> list[dict]:
+    """Extrai trechos de um arquivo XML como dicts com texto e metadata."""
+    examples = []
+
+    try:
+        tree = ET.parse(xml_file)
+        root = tree.getroot()
+
+        for i, exemplo in enumerate(root.findall("exemplo_real"), 1):
+            cliente_el = exemplo.find("cliente")
+            vendedor_el = exemplo.find("vendedor")
+            tecnica_el = exemplo.find("tecnica")
+
+            if cliente_el is None or vendedor_el is None:
+                continue
+
+            cliente = (cliente_el.text or "").strip()
+            vendedor = (vendedor_el.text or "").strip()
+            tecnica = (tecnica_el.text or "").strip() if tecnica_el is not None else ""
+
+            # O texto para embedding combina cliente + vendedor para capturar o contexto completo
+            combined_text = f"Cliente: {cliente}\nVendedor: {vendedor}"
+
+            examples.append({
+                "id": f"{category}_{i:04d}",
+                "text": combined_text,
+                "metadata": {
+                    "category": category,
+                    "cliente": cliente,
+                    "vendedor": vendedor,
+                    "tecnica": tecnica,
+                    "qualidade": exemplo.get("qualidade", "media"),
+                    "produto_origem": exemplo.get("produto_origem", "loteamento"),
+                },
+            })
+
+    except ET.ParseError as e:
+        print(f"  AVISO: erro ao parsear {xml_file.name}: {e}")
+
+    return examples
+
+
+def main(rebuild: bool = False, update_only: bool = False):
+    CHROMA_DIR.mkdir(exist_ok=True)
+
+    # Inicializar cliente ChromaDB persistente
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+
+    # Embedding function com modelo multilingual (bom para português)
+    emb_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+        model_name=EMBEDDING_MODEL
+    )
+
+    print(f"Modelo de embedding: {EMBEDDING_MODEL}")
+    print(f"(Download ~90MB na primeira execução)")
+    print()
+
+    if rebuild:
+        try:
+            client.delete_collection(COLLECTION_NAME)
+            print(f"Coleção '{COLLECTION_NAME}' deletada para rebuild.")
+        except Exception:
+            pass
+
+    # Obter ou criar coleção
+    collection = client.get_or_create_collection(
+        name=COLLECTION_NAME,
+        embedding_function=emb_fn,
+        metadata={"hnsw:space": "cosine"},
+    )
+
+    # Carregar todos os exemplos dos XMLs
+    all_examples = []
+    for category in CATEGORIES:
+        xml_file = XML_DIR / f"{category}.xml"
+        if not xml_file.exists():
+            print(f"  AVISO: {xml_file} não encontrado — pulando categoria")
+            continue
+        examples = load_examples_from_xml(xml_file, category)
+        all_examples.extend(examples)
+        print(f"  {category:<40} {len(examples):>3} exemplos carregados")
+
+    print(f"\nTotal de exemplos: {len(all_examples)}")
+
+    if not all_examples:
+        print("ERRO: Nenhum exemplo encontrado. Execute build_xml_library.py primeiro.")
+        return
+
+    # Filtrar apenas novos se --update-only
+    if update_only:
+        existing_ids = set(collection.get(include=[])["ids"])
+        all_examples = [e for e in all_examples if e["id"] not in existing_ids]
+        print(f"Exemplos novos a adicionar: {len(all_examples)}")
+        if not all_examples:
+            print("Nenhum exemplo novo. ChromaDB já está atualizado.")
+            return
+
+    # Inserir em batches (ChromaDB recomenda batches de 100)
+    BATCH_SIZE = 100
+    print(f"\nInserindo embeddings em batches de {BATCH_SIZE}...")
+
+    for i in range(0, len(all_examples), BATCH_SIZE):
+        batch = all_examples[i : i + BATCH_SIZE]
+        collection.upsert(
+            ids=[e["id"] for e in batch],
+            documents=[e["text"] for e in batch],
+            metadatas=[e["metadata"] for e in batch],
+        )
+        print(f"  Batch {i//BATCH_SIZE + 1}: {len(batch)} inseridos...")
+
+    final_count = collection.count()
+    print(f"\nConcluído! ChromaDB em {CHROMA_DIR}/ com {final_count} vetores.")
+    print()
+    print("Teste rápido:")
+    _test_search(collection)
+
+
+def _test_search(collection):
+    """Verifica se a busca está funcionando com uma query simples."""
+    results = collection.query(
+        query_texts=["tá caro demais, não tenho dinheiro"],
+        n_results=3,
+        include=["documents", "metadatas", "distances"],
+    )
+    print(f"  Query: 'tá caro demais, não tenho dinheiro'")
+    for j, (doc, meta, dist) in enumerate(zip(
+        results["documents"][0],
+        results["metadatas"][0],
+        results["distances"][0],
+    ), 1):
+        print(f"  Resultado {j}: [{meta['category']}] dist={dist:.3f}")
+        print(f"    Cliente: {meta['cliente'][:60]}...")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rebuild", action="store_true", help="Deletar e recriar ChromaDB do zero")
+    parser.add_argument("--update-only", action="store_true", help="Adicionar apenas exemplos novos")
+    args = parser.parse_args()
+
+    main(rebuild=args.rebuild, update_only=args.update_only)
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">03</span> Como a busca funciona em produção</h2>
+  <p>Em <code>app/services/retriever.py</code>, o <code>retrieve_examples()</code> é chamado no passo 6 do pipeline com a mensagem do lead:</p>
+
+  <pre data-lang="python"><code># Exemplo de como o retriever usa o ChromaDB em produção
+results = collection.query(
+    query_texts=[message],        # "tá longe demais do centro"
+    n_results=3,
+    where={"category": category}, # filtra pela categoria detectada
+    include=["documents", "metadatas", "distances"],
+)
+
+# Threshold: descartar resultados muito distantes (distância > 1.2)
+# Se todos forem distantes, buscar sem filtro de categoria como fallback
+</code></pre>
+
+  <p>Os 3 exemplos retornados são formatados e inseridos no bloco dinâmico do prompt (não cacheado) — ou seja, o custo de tokens dos exemplos é pago sempre, mas são apenas ~300–500 tokens adicionais.</p>
+
+  <div class="callout">
+    <div class="callout-label">atenção ao copiar chroma_db para a VPS</div>
+    <p>O ChromaDB é gerado no ambiente de desenvolvimento (Windows ou Linux local). Para usar em produção, copie a pasta <code>chroma_db/</code> para a VPS via <code>scp -r chroma_db/ atendente@IP:/home/atendente/app/chroma_db/</code>. O Docker monta essa pasta como volume.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">04</span> Envio da chroma_db para a VPS</h2>
+  <pre data-lang="bash"><code># No seu computador local (Windows PowerShell ou Linux terminal):
+
+# 1. Zipar o ChromaDB para transferência mais rápida
+tar -czf chroma_db.tar.gz chroma_db/
+
+# 2. Enviar para a VPS
+scp chroma_db.tar.gz atendente@SEU_IP_VPS:/home/atendente/app/
+
+# 3. Na VPS, descompactar
+ssh atendente@SEU_IP_VPS
+cd /home/atendente/app
+tar -xzf chroma_db.tar.gz
+rm chroma_db.tar.gz
+
+# 4. Verificar que a pasta existe com conteúdo
+ls -la chroma_db/
+
+# 5. Reiniciar o container da aplicação (para recarregar ChromaDB em memória)
+docker compose -f docker-compose.prod.yml restart app
+</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">05</span> Checklist final da Fase 1</h2>
+  <p>Todos os passos da Fase 1 concluídos:</p>
+  <ul class="checklist">
+    <li>Conversas brutas exportadas do WhatsApp para <code>conversas_brutas/</code></li>
+    <li>Áudios transcritos: <code>python fase1/transcribe.py</code></li>
+    <li>Conversas reconstruídas e anonimizadas: <code>python fase1/reconstruct_and_anonymize.py</code></li>
+    <li>Conversas classificadas: <code>python fase1/classify.py</code> (pode levar horas)</li>
+    <li>Biblioteca XML gerada: <code>python fase1/build_xml_library.py</code></li>
+    <li>XMLs revisados manualmente — sem trechos problemáticos</li>
+    <li>ChromaDB populado: <code>python fase1/build_vectordb.py</code></li>
+    <li>Teste de busca passou (output do script mostra resultados relevantes)</li>
+    <li><code>app/xml_library/</code> com 11 arquivos .xml copiados para a VPS</li>
+    <li><code>chroma_db/</code> copiado para a VPS</li>
+    <li>Pronto para iniciar a Fase 2 — operação em produção</li>
+  </ul>
+</section>
+
+<footer>
+  <span class="amber">Fase 1 · Prompt 06</span> · Base Vetorial ChromaDB · Atendente IA Loteamento
+</footer>
+</div>
+</body>
+</html>
